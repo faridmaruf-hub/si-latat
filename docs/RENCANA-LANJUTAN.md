@@ -1,0 +1,106 @@
+# Rencana Lanjutan Tukang Catat
+
+Disepakati dengan pemilik proyek pada 26 November 2026. Dokumen ini adalah
+pijakan untuk sesi pengembangan berikutnya.
+
+## Status saat ini (sudah jadi)
+
+- Rekam langsung dari mikrofon di browser, server lokal FastAPI + WebSocket.
+- Deteksi pembicara otomatis (VAD + sidik suara) dengan kartu "Siapa ini?" yang
+  tidak bertanya dua kali untuk orang yang sama.
+- **Konsol peserta ala mixer FOH**: channel strip per peserta (LED sedang bicara,
+  meter waktu bicara), tombol pintas `1`–`9`, `N` orang baru, `P` tambah peserta,
+  `Ctrl+Z` batalkan.
+- **Override dengan "mundur sedikit"**: channel menyala seketika, analisis
+  ditunda 2 dtk lalu mundur hingga 20 dtk mencari titik pergantian; channel
+  yang ditekan tetap terbuka; sidik suara dibangun ulang dari koreksi.
+- Tambah peserta di tengah rapat. Tema siang/malam.
+- Transkripsi faster-whisper per giliran yang dikemas per bahasa (default
+  `large-v3-turbo`, ~30 mnt per 1 jam rapat di CPU laptop pengembangan).
+- Output saat ini: `transkrip.md` / `transkrip.json` berlabel pembicara.
+
+## Urutan kerja yang disepakati
+
+### 1. `docs/USE-CASE.md`: use case, output, dan simulasi penggunaan
+Alur langkah demi langkah + contoh output untuk tiga skenario:
+1. **Rapat** (rekam langsung) → notula resmi, berita acara opsional.
+2. **Acara dengan pidato/sambutan** (wisuda, seminar, pelantikan; rekam
+   langsung) → rilis berita, Facebook, Instagram, utas X/Threads, ringkasan
+   sambutan, berita acara opsional.
+3. **Seminar dari rekaman smartphone** (impor file) → transkrip saja, atau
+   lengkap dengan penandaan pembicara lalu output publikasi.
+
+### 2. Mode impor file + jendela pratinjau (ala Audition/Premiere)
+- Muat file rekaman (mp3/m4a/wav/dll.). Baca dengan PyAV yang sudah
+  terpasang bersama faster-whisper (jangan pakai `decode_audio` bawaan
+  faster-whisper karena ada ketidakcocokan dengan PyAV 19; pakai `av` langsung),
+  lalu ubah ke WAV 16 kHz mono di folder sesi.
+- Deteksi pembicara dijalankan sekali di awal (lebih cepat dari real-time,
+  ~3% durasi), dengan progress bar.
+- Dua jalan: **langsung Transkripsi**, atau **buka pratinjau**:
+  ```
+   ▶ ❚❚  00:12:34 / 01:58:10   [-5s] [+5s]  kecepatan 1x ▾
+   ┌─────────────────────────────────────────────────────┐
+   │ ▁▃▅▇▅▃▁ ▂▅▇▆▃ ▁▁ ▃▆▇▅▂▁ ▂▄▆▅▃  (gelombang suara)    │ ← klik untuk lompat
+   │ [Andika ████][Zira ███][? ██][Andika ██████]         │ ← jalur pembicara berwarna
+   └──────────────────────│──────────────────────────────┘
+                         playhead
+   [1 Andika] [2 Zira] [3 David] [N Orang baru] [P Tambah]   ← konsol yang sama
+  ```
+  - Klik gelombang = lompat; `Spasi` putar/jeda; panah kiri/kanan ±5 dtk.
+  - Klik blok di jalur pembicara = dengar & ganti nama.
+  - Tekan channel saat pemutaran = override dengan mundur-otomatis dihitung dari
+    **posisi playhead** (tanpa jeda dengar 2 dtk, karena audio sudah utuh).
+  - Tidak wajib diputar sampai habis; sisanya memakai deteksi otomatis.
+- Rancangan teknis: `Session` perlu sumber audio yang tidak real-time. Pisahkan
+  "analisis file" (VAD + embedding seluruh file) dari "koreksi pada waktu t".
+  Untuk mode file, `AudioRing` diganti akses ke seluruh audio.
+
+### 3. Jenis kegiatan, jabatan, daftar output, dan prompt untuk Claude
+- Di layar persiapan: **jenis kegiatan** = Rapat / Acara (+ data acara: nama,
+  tempat, tanggal, penyelenggara).
+- Mode acara: setiap channel berisi **nama + jabatan** (penting untuk rilis).
+  Opsional: urutan channel mengikuti **rundown** (MC, pembaca ayat suci,
+  sambutan ketua panitia, sambutan rektor, ...).
+- Di layar akhir: **daftar centang output** dengan default sesuai jenis kegiatan:
+
+  | | Rapat | Acara |
+  |---|---|---|
+  | Notula resmi | ✅ utama | – |
+  | Berita acara | ☑️ opsional | ☑️ opsional |
+  | Ringkasan isi sambutan | – | ✅ |
+  | Rilis berita umbjm.ac.id | ☑️ jarang | ✅ utama |
+  | Facebook / Instagram / X | – | ✅ |
+
+- Tombol **"Salin prompt untuk Claude"**: prompt berisi hanya bagian yang
+  *berubah* (jenis kegiatan, data acara, pembicara + jabatan, output yang
+  dicentang, transkrip) dan memanggil skill. Simpan juga sebagai berkas.
+
+### 4. Skill Claude "Tukang Catat"
+- Berisi bagian yang *tetap*: template notula & berita acara resmi UMBJM,
+  gaya rilis berita website, aturan panjang tiap media sosial, hashtag resmi,
+  aturan ketelitian.
+- **Aturan ketelitian** (konten publik): kutipan langsung hanya dari transkrip,
+  nama/jabatan/angka yang meragukan ditandai `[cek]`, tidak boleh mengarang;
+  semua output diperiksa manusia sebelum terbit.
+- Ide lanjutan (opsional): setelah caption jadi, Claude menyiapkan draf
+  postingan Facebook/Instagram lewat konektor **UMBJM Socials** yang sudah ada
+  di akun Claude pengguna; tayang hanya setelah disetujui pengguna.
+
+## Menunggu dari pemilik proyek
+- Contoh **notula** dan **berita acara** resmi UMBJM (kop, penomoran, susunan).
+- 1–2 contoh **rilis berita** umbjm.ac.id yang gayanya pas.
+- **Hashtag resmi** dan akun yang biasa di-tag.
+
+## Catatan untuk panduan pengguna
+- Untuk acara dengan sound system, **ambil audio dari line-out/aux mixer FOH**
+  ke laptop, bukan merekam suara speaker dari udara: audio lewat speaker membuat
+  semua suara mirip (terukur 95–97% mirip pada simulasi TV) dan transkripsi
+  kurang akurat.
+
+## Penyetelan yang masih terbuka
+- Ambang kepekaan default (0.65) belum dikalibrasi dengan rekaman rapat nyata.
+- `REFINE_SEC = 2.0`, `SPLIT_GAIN`, `STICKY_*` di `tukang_catat/session.py`
+  disetel dari simulasi 8 giliran saja; setel ulang dengan rekaman nyata.
+- Pengguna sudah mencoba dengan tayangan diskusi TV: pengenalan otomatis lemah
+  (sebelum konsol dibuat). Perlu uji ulang dengan versi konsol.
