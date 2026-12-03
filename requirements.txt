@@ -3,3 +3,4 @@ uvicorn[standard]>=0.30
 numpy>=1.26
 sherpa-onnx>=1.12
 faster-whisper>=1.1
+yt-dlp>=2025.1

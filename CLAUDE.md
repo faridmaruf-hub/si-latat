@@ -26,11 +26,18 @@ urutan kerja yang sudah disepakati, dan masukan yang ditunggu dari pemilik.
 - `tukang_catat/session.py`: inti sesi: VAD (sherpa-onnx Silero), sidik suara
   (WeSpeaker ResNet34), `AudioRing` 60 dtk, override + mundur (`find_change_point`),
   channel lengket (`_sticky`), batal, LED live.
+- `tukang_catat/file_session.py`: `FileSession` untuk mode impor: analisis seluruh
+  file sekali jalan (`analyze`), `FullAudio` menggantikan `AudioRing`, koreksi dari
+  posisi playhead hanya untuk giliran yang sedang diputar (`_run_at`, `_forward_end`).
+- `tukang_catat/impor.py`: berkas → WAV 16 kHz (PyAV), audio YouTube (yt-dlp, tanpa
+  ffmpeg), puncak gelombang `peaks.bin` (20/dtk).
 - `tukang_catat/speakers.py`: `SpeakerTracker` (centroid, ambang, gabung, rebuild).
 - `tukang_catat/transcribe.py`: deteksi bahasa per giliran (Whisper `tiny`),
   kemas giliran berbahasa sama ke jendela ≤28 dtk, kata dikembalikan ke giliran.
 - `tukang_catat/app.py`: FastAPI + WebSocket (pesan: biner audio float32 16 kHz;
-  JSON `override`, `undo`, `label`, `reassign`, `add_participant`, `stop`).
+  JSON `override` (+ `t` playhead di mode impor), `undo`, `label`, `reassign`,
+  `add_participant`, `stop`). Impor: `POST /api/imports`, `PUT /api/imports/{sid}/upload`
+  (berkas mentah, tanpa multipart), `GET /api/imports/{sid}` (kemajuan).
 - `tukang_catat/web/`: HTML/CSS/JS tanpa build; `recorder-worklet.js` downsample ke 16 kHz.
 - `tools/simulasi/`: skrip uji dengan suara TTS Windows (lihat README di sana).
 - Data sesi: `recordings/<tanggal-jam>/` (gitignored), atau env `TUKANG_CATAT_DATA`.
@@ -61,5 +68,13 @@ node --check tukang_catat/web/app.js
 - Chrome extension mungkin tidak terhubung; uji UI pakai
   `tools/simulasi/uji_browser_edge.mjs` (Edge headless + mikrofon palsu). Jangan
   menyetujui izin mikrofon di browser pengguna.
+- Edge mengembalikan 204 kosong untuk `fetch` berkas `.bin` yang disajikan sebagai
+  unduhan (`Content-Disposition: attachment`). Data untuk halaman (gelombang, audio
+  pratinjau) disajikan lewat endpoint tanpa header unduhan.
+- Skrip TTS `.ps1` harus dijalankan dengan `pwsh` (PowerShell 7): di Windows
+  PowerShell 5.1 suara Andika/Paul tidak terlihat oleh System.Speech.
+- VAD (Silero, ambang 0.5) melewatkan ucapan di audio yang sangat bising (uji video
+  YouTube luar ruangan: 2,6 dari 19 dtk tertangkap). Transkripsi hanya mencakup
+  potongan VAD, jadi ucapan yang terlewat hilang dari transkrip. Belum diperbaiki.
 - Pengguna sering menjalankan aplikasinya sendiri di port 8765: jangan matikan
   prosesnya; ingatkan untuk menutup & membuka ulang setelah pembaruan.

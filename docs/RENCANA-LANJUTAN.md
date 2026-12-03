@@ -18,10 +18,18 @@ pijakan untuk sesi pengembangan berikutnya.
 - Transkripsi faster-whisper per giliran yang dikemas per bahasa (default
   `large-v3-turbo`, ~30 mnt per 1 jam rapat di CPU laptop pengembangan).
 - Output saat ini: `transkrip.md` / `transkrip.json` berlabel pembicara.
+- `docs/USE-CASE.md`: empat skenario, contoh output, simulasi penggunaan
+  (3 Desember 2026).
+- **Mode impor** (3 Desember 2026): berkas rekaman (mp3/m4a/wav/video) atau link
+  YouTube → WAV 16 kHz → analisis pembicara sekali jalan (±2,5% durasi) →
+  pratinjau ala Audition (gelombang berwarna per pembicara, jalur pembicara,
+  zoom, kecepatan, `Spasi`/`←`/`→`) atau langsung transkripsi. Koreksi dari
+  playhead hanya memindahkan giliran yang sedang diputar. Uji: rapat sintetis
+  14/14 label benar setelah 2 koreksi; video YouTube publik terunduh & tertranskripsi.
 
 ## Urutan kerja yang disepakati
 
-### 1. `docs/USE-CASE.md`: use case, output, dan simulasi penggunaan
+### 1. ✅ `docs/USE-CASE.md`: use case, output, dan simulasi penggunaan
 Alur langkah demi langkah + contoh output untuk tiga skenario:
 1. **Rapat** (rekam langsung) → notula resmi, berita acara opsional.
 2. **Acara dengan pidato/sambutan** (wisuda, seminar, pelantikan; rekam
@@ -30,7 +38,7 @@ Alur langkah demi langkah + contoh output untuk tiga skenario:
 3. **Seminar dari rekaman smartphone** (impor file) → transkrip saja, atau
    lengkap dengan penandaan pembicara lalu output publikasi.
 
-### 2. Mode impor file + jendela pratinjau (ala Audition/Premiere)
+### 2. ✅ Mode impor file + jendela pratinjau (ala Audition/Premiere)
 - Muat file rekaman (mp3/m4a/wav/dll.). Baca dengan PyAV yang sudah
   terpasang bersama faster-whisper (jangan pakai `decode_audio` bawaan
   faster-whisper karena ada ketidakcocokan dengan PyAV 19; pakai `av` langsung),
@@ -119,6 +127,16 @@ Alur langkah demi langkah + contoh output untuk tiga skenario:
   ke laptop, bukan merekam suara speaker dari udara: audio lewat speaker membuat
   semua suara mirip (terukur 95–97% mirip pada simulasi TV) dan transkripsi
   kurang akurat.
+
+## Masalah terbuka
+- **Ucapan yang terlewat VAD hilang dari transkrip.** Transkripsi hanya mencakup
+  potongan yang dideteksi VAD. Pada audio sangat bising (uji: video YouTube luar
+  ruangan) sebagian besar ucapan terlewat, bahkan dengan ambang 0.2. Usulan:
+  untuk mode impor, transkripsi seluruh audio (Whisper dengan VAD-nya sendiri)
+  lalu kata-kata dibagikan ke pembicara berdasarkan waktu; kata di luar potongan
+  diberi label pembicara terdekat atau `?`. Perlu diuji dengan rekaman HP nyata.
+- Sesi hanya tersimpan di memori server: jika server ditutup, sesi impor tidak
+  bisa dibuka lagi dari aplikasi (berkasnya tetap ada di `recordings/`).
 
 ## Penyetelan yang masih terbuka
 - Ambang kepekaan default (0.65) belum dikalibrasi dengan rekaman rapat nyata.

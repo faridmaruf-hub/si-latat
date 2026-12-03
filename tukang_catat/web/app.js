@@ -11,6 +11,9 @@ const st = {
   participants: [], speakers: [], segments: new Map(), recording: false,
   live: { speaking: false, speaker_id: null }, pending: undefined, // undefined = tidak ada
   canUndo: false, toastTimer: null,
+  // mode impor: "file" = pratinjau rekaman yang sudah jadi
+  mode: "live", duration: 0, peaks: null, view0: 0, segList: [], segVersion: 0,
+  playingSeg: null, waveCache: null,
 };
 
 // ------------------------------------------------------------------ util
@@ -50,12 +53,86 @@ $("in-threshold").addEventListener("input", (e) => {
   $("th-value").textContent = Number(e.target.value).toFixed(2);
 });
 
+function setSource(file) {
+  $("tab-live").classList.toggle("active", !file);
+  $("tab-file").classList.toggle("active", file);
+  $("import-source").hidden = !file;
+  $("title-hint").hidden = !file;
+  $("btn-start").hidden = file;
+  $("btn-import").hidden = !file;
+  $("setup-error").hidden = true;
+}
+$("tab-live").addEventListener("click", () => setSource(false));
+$("tab-file").addEventListener("click", () => setSource(true));
+$("in-file").addEventListener("change", () => { if ($("in-file").files.length) $("in-url").value = ""; });
+$("in-url").addEventListener("input", () => { if ($("in-url").value) $("in-file").value = ""; });
+
+const readParticipants = () =>
+  $("in-participants").value.split("\n").map((s) => s.trim()).filter(Boolean);
+
+function setupError(text) {
+  $("setup-error").textContent = text;
+  $("setup-error").hidden = false;
+}
+
+$("btn-import").addEventListener("click", async () => {
+  const file = $("in-file").files[0];
+  const url = $("in-url").value.trim();
+  if (!file && !url) return setupError("Pilih berkas rekaman atau tempel link YouTube dulu.");
+  const btn = $("btn-import");
+  btn.disabled = true;
+  $("setup-error").hidden = true;
+  $("import-progress").hidden = false;
+  const show = (p, msg) => {
+    $("import-fill").style.width = Math.round(p * 100) + "%";
+    $("import-msg").textContent = msg;
+  };
+  try {
+    st.participants = readParticipants();
+    const res = await fetch("/api/imports", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: $("in-title").value, participants: st.participants,
+                             threshold: Number($("in-threshold").value),
+                             kind: file ? "file" : "youtube", url, filename: file ? file.name : "" }),
+    });
+    if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+    st.sid = (await res.json()).sid;
+    if (file) await uploadFile(file, (p) => show(p * 0.05, `Membaca berkas… ${Math.round(p * 100)}%`));
+    // Tunggu unduh / ubah format / analisis selesai.
+    for (;;) {
+      const job = await (await fetch(`/api/imports/${st.sid}`)).json();
+      if (job.status === "error") throw new Error(job.error);
+      show(file ? 0.05 + job.progress * 0.95 : job.progress, job.message || "Menyiapkan…");
+      if (job.status === "done") break;
+      await new Promise((r) => setTimeout(r, 700));
+    }
+    await enterFileMode();
+  } catch (err) {
+    setupError("Gagal: " + err.message);
+    $("import-progress").hidden = true;
+    btn.disabled = false;
+  }
+});
+
+function uploadFile(file, onProgress) {
+  // XHR (bukan fetch) agar kemajuan pengiriman berkas besar terlihat.
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", `/api/imports/${st.sid}/upload`);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.onload = () => (xhr.status < 300 ? resolve() :
+      reject(new Error(JSON.parse(xhr.responseText || "{}").detail || xhr.statusText)));
+    xhr.onerror = () => reject(new Error("Berkas gagal dikirim ke server lokal."));
+    xhr.send(file);
+  });
+}
+
 $("btn-start").addEventListener("click", async () => {
   const btn = $("btn-start");
   btn.disabled = true;
   $("setup-error").hidden = true;
   try {
-    st.participants = $("in-participants").value.split("\n").map((s) => s.trim()).filter(Boolean);
+    st.participants = readParticipants();
     const res = await fetch("/api/sessions", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: $("in-title").value, participants: st.participants,
@@ -128,6 +205,12 @@ function handle(msg) {
       st.participants = msg.participants;
       st.canUndo = msg.can_undo;
       st.segments = new Map(msg.segments.map((s) => [s.id, s]));
+      st.duration = msg.duration;
+      if (msg.mode === "file") {
+        $("player-title").textContent = msg.title;
+        refreshBlock();
+      }
+      segmentsChanged();
       renderTimeline();
       renderConsole();
       renderQuestions();
@@ -135,6 +218,7 @@ function handle(msg) {
       break;
     case "segment":
       st.segments.set(msg.segment.id, msg.segment);
+      segmentsChanged();
       upsertRow(msg.segment);
       renderConsole();
       break;
@@ -158,8 +242,10 @@ function handle(msg) {
     case "override":
       st.pending = undefined;
       renderConsole();
-      flashSince(msg.from);
-      toast(`✓ ${msg.label}: sejak ${fmt(msg.from)} (${msg.moved_sec} dtk dipindahkan)`, true);
+      flashSince(msg.from, msg.until);
+      toast(msg.until != null
+        ? `✓ ${msg.label}: ${fmt(msg.from)}–${fmt(msg.until)} (${msg.moved_sec} dtk dipindahkan)`
+        : `✓ ${msg.label}: sejak ${fmt(msg.from)} (${msg.moved_sec} dtk dipindahkan)`, true);
       break;
   }
 }
@@ -243,6 +329,12 @@ function renderConsole() {
 }
 
 function pressChannel(target) {
+  if (st.mode === "file") {
+    send({ type: "override", target, t: $("audio").currentTime });
+    st.pending = target;
+    renderConsole();
+    return;
+  }
   if (!st.recording) return;
   send({ type: "override", target });
   st.pending = target;
@@ -256,6 +348,11 @@ function renameSpeaker(spk, anchor) {
 // --------------------------------------------------------------- keyboard
 document.addEventListener("keydown", (e) => {
   if (!st.sid || typing()) return;
+  if (st.mode === "file" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key === " ") { e.preventDefault(); togglePlay(); return; }
+    if (e.key === "ArrowLeft") { e.preventDefault(); seek($("audio").currentTime - 5); return; }
+    if (e.key === "ArrowRight") { e.preventDefault(); seek($("audio").currentTime + 5); return; }
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
     e.preventDefault();
     doUndo();
@@ -313,11 +410,16 @@ function rowFor(seg) {
   const who = el("span", {}, chip);
   if (seg.manual) who.append(el("span", { className: "manual", textContent: "✋",
                                           title: "Dikoreksi notulis" }));
-  const li = el("li", {},
-    el("span", { className: "t mono", textContent: fmt(seg.start) }), who,
+  const tcell = el("span", { className: "t mono", textContent: fmt(seg.start) });
+  if (st.mode === "file") {
+    tcell.title = "Putar dari sini";
+    tcell.onclick = () => { seek(seg.start); play(); showBlock(seg); };
+  }
+  const li = el("li", {}, tcell, who,
     el("span", { className: "dur", textContent: `${(seg.end - seg.start).toFixed(1)} dtk` }));
   li.dataset.id = seg.id;
   li.dataset.start = seg.start;
+  if (st.playingSeg && st.playingSeg.id === seg.id) li.classList.add("playing");
   return li;
 }
 
@@ -334,9 +436,10 @@ function upsertRow(seg) {
   if (atBottom) ol.scrollTop = ol.scrollHeight;
 }
 
-function flashSince(t) {
+function flashSince(t, until = Infinity) {
   $("timeline").querySelectorAll("li").forEach((li) => {
-    if (Number(li.dataset.start) >= t - 0.05) {
+    const s = Number(li.dataset.start);
+    if (s >= t - 0.05 && s < until - 0.05) {
       li.classList.remove("flash");
       void li.offsetWidth;
       li.classList.add("flash");
@@ -473,3 +576,239 @@ $("btn-copy").addEventListener("click", async () => {
   $("btn-copy").textContent = "Tersalin ✓";
   setTimeout(() => ($("btn-copy").textContent = "Salin transkrip"), 2000);
 });
+
+// ======================================================= pratinjau rekaman
+// Mode impor: rekaman sudah utuh. Notulis memutar, melihat gelombang + jalur
+// pembicara berwarna, dan menekan channel saat orang itu terdengar.
+const PEAKS_PER_SEC = 20; // sesuai PEAK_HOP 800 sampel di server
+const LANE_H = 30;
+
+async function enterFileMode() {
+  st.mode = "file";
+  const audio = $("audio");
+  audio.src = `/api/sessions/${st.sid}/audio`;
+  const res = await fetch(`/api/sessions/${st.sid}/peaks`);
+  st.peaks = res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+  openSocket();
+  $("view-setup").hidden = true;
+  $("view-live").hidden = false;
+  $("player").hidden = false;
+  $("console-hint-live").hidden = true;
+  $("console-hint-file").hidden = false;
+  $("timeline").classList.add("seekable");
+  $("transcribe-panel").hidden = false;
+  $("transcribe-hint").textContent =
+    "Bisa langsung ditranskripsi: pembicara tanpa nama ditulis \"Pembicara N\". " +
+    "Atau putar rekaman dan beri nama pembicara dulu.";
+  requestAnimationFrame(tick);
+}
+
+function segmentsChanged() {
+  st.segList = [...st.segments.values()].sort((a, b) => a.start - b.start);
+  st.segVersion++;
+}
+
+function segAt(t) {
+  // Pencarian biner pada potongan terurut.
+  const L = st.segList;
+  let lo = 0, hi = L.length - 1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    if (L[m].end <= t) lo = m + 1;
+    else if (L[m].start > t) hi = m - 1;
+    else return L[m];
+  }
+  return null;
+}
+
+const audioDur = () => st.duration || $("audio").duration || 0;
+
+function seek(t) {
+  const a = $("audio");
+  a.currentTime = Math.min(Math.max(0, t), Math.max(0, audioDur() - 0.05));
+  followPlayhead(true);
+}
+function play() { $("audio").play(); }
+function togglePlay() { const a = $("audio"); a.paused ? a.play() : a.pause(); }
+
+$("btn-play").addEventListener("click", (e) => { togglePlay(); e.currentTarget.blur(); });
+$("btn-back").addEventListener("click", (e) => { seek($("audio").currentTime - 5); e.currentTarget.blur(); });
+$("btn-fwd").addEventListener("click", (e) => { seek($("audio").currentTime + 5); e.currentTarget.blur(); });
+$("in-rate").addEventListener("change", (e) => { $("audio").playbackRate = Number(e.target.value); e.target.blur(); });
+$("in-zoom").addEventListener("change", (e) => { followPlayhead(true); e.target.blur(); });
+$("audio").addEventListener("play", () => ($("btn-play").textContent = "❚❚"));
+$("audio").addEventListener("pause", () => ($("btn-play").textContent = "▶"));
+window.addEventListener("resize", () => (st.waveCache = null));
+
+function viewRange() {
+  const dur = audioDur();
+  const z = Number($("in-zoom").value);
+  if (!z || z >= dur) return [0, dur || 1];
+  return [st.view0, st.view0 + z];
+}
+
+function followPlayhead(center = false) {
+  // Seperti DAW: tampilan "membalik halaman" saat playhead keluar dari layar.
+  const z = Number($("in-zoom").value), dur = audioDur();
+  if (!z || z >= dur) { st.view0 = 0; return; }
+  const t = $("audio").currentTime;
+  if (center || t < st.view0 || t > st.view0 + z * 0.97) {
+    st.view0 = Math.max(0, Math.min(t - z * (center ? 0.3 : 0.05), dur - z));
+  }
+}
+
+function tick() {
+  if (st.mode !== "file") return;
+  const a = $("audio");
+  if (!a.paused) followPlayhead();
+  $("pos").textContent = `${fmt(a.currentTime)} / ${fmt(audioDur())}`;
+  // Lampu channel mengikuti siapa yang sedang terdengar di playhead.
+  const seg = segAt(a.currentTime);
+  const live = { speaking: !!seg && !a.paused, speaker_id: seg ? seg.speaker_id : null };
+  if (live.speaking !== st.live.speaking || live.speaker_id !== st.live.speaker_id) {
+    st.live = live;
+    renderConsole();
+  }
+  if ((seg && seg.id) !== (st.playingSeg && st.playingSeg.id)) markPlaying(seg, !a.paused);
+  drawWave();
+  requestAnimationFrame(tick);
+}
+
+function markPlaying(seg, scroll) {
+  st.playingSeg = seg;
+  const ol = $("timeline");
+  ol.querySelectorAll("li.playing").forEach((li) => li.classList.remove("playing"));
+  if (!seg) return;
+  const li = ol.querySelector(`li[data-id="${seg.id}"]`);
+  if (li) {
+    li.classList.add("playing");
+    // Gulung daftarnya saja, bukan seluruh halaman.
+    if (scroll && (li.offsetTop < ol.scrollTop || li.offsetTop + li.offsetHeight > ol.scrollTop + ol.clientHeight))
+      ol.scrollTop = li.offsetTop - ol.clientHeight / 3;
+  }
+}
+
+function drawWave() {
+  const c = $("wave");
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    st.waveCache = null;
+  }
+  const [a, b] = viewRange();
+  const key = [a, b, w, h, st.segVersion, document.documentElement.dataset.theme].join("|");
+  if (!st.waveCache || st.waveCache.key !== key) st.waveCache = { key, img: renderWaveLayer(w, h, a, b, dpr) };
+  const g = c.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, c.width, c.height);
+  g.drawImage(st.waveCache.img, 0, 0);
+  // playhead
+  const t = $("audio").currentTime;
+  if (t >= a && t <= b) {
+    const x = Math.round((t - a) / (b - a) * w * dpr);
+    g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--danger");
+    g.fillRect(x - Math.round(dpr), 0, Math.round(2 * dpr), h * dpr);
+  }
+}
+
+function renderWaveLayer(w, h, a, b, dpr) {
+  const off = document.createElement("canvas");
+  off.width = Math.round(w * dpr);
+  off.height = Math.round(h * dpr);
+  const g = off.getContext("2d");
+  g.scale(dpr, dpr);
+  const css = getComputedStyle(document.documentElement);
+  const muted = css.getPropertyValue("--led-off").trim();
+  const span = b - a || 1;
+  const laneTop = h - LANE_H, waveH = laneTop - 8, mid = 4 + waveH / 2;
+
+  // Gelombang: bagian bicara diwarnai sesuai pembicaranya.
+  const L = st.segList;
+  let k = 0;
+  for (let px = 0; px < w; px++) {
+    const t0 = a + (px / w) * span, t1 = a + ((px + 1) / w) * span;
+    let m = 0;
+    if (st.peaks) {
+      const i1 = Math.min(st.peaks.length, Math.max(Math.floor(t0 * PEAKS_PER_SEC) + 1,
+                                                    Math.ceil(t1 * PEAKS_PER_SEC)));
+      for (let i = Math.floor(t0 * PEAKS_PER_SEC); i < i1; i++) if (st.peaks[i] > m) m = st.peaks[i];
+    }
+    const tm = (t0 + t1) / 2;
+    while (k < L.length && L[k].end < tm) k++;
+    const seg = k < L.length && L[k].start <= tm ? L[k] : null;
+    g.fillStyle = seg ? color(seg.speaker_id) : muted;
+    const hh = Math.max(0.5, (m / 255) * (waveH / 2));
+    g.fillRect(px, mid - hh, 1, hh * 2);
+  }
+
+  // Jalur pembicara.
+  g.font = "600 12px system-ui, sans-serif";
+  g.textBaseline = "middle";
+  for (const seg of L) {
+    if (seg.end < a || seg.start > b) continue;
+    const x0 = Math.max(0, ((seg.start - a) / span) * w);
+    const x1 = Math.min(w, ((seg.end - a) / span) * w);
+    g.fillStyle = color(seg.speaker_id);
+    g.fillRect(x0, laneTop + 3, Math.max(1, x1 - x0 - 1), LANE_H - 6);
+    if (x1 - x0 > 40) {
+      g.save();
+      g.beginPath();
+      g.rect(x0, laneTop, x1 - x0 - 3, LANE_H);
+      g.clip();
+      g.fillStyle = "#fff";
+      g.fillText((seg.manual ? "✋ " : "") + seg.speaker, x0 + 5, laneTop + LANE_H / 2);
+      g.restore();
+    }
+  }
+  return off;
+}
+
+$("wave").addEventListener("mousedown", (e) => {
+  const c = $("wave"), r = c.getBoundingClientRect();
+  const [a, b] = viewRange();
+  const t = a + ((e.clientX - r.left) / r.width) * (b - a);
+  if (e.clientY - r.top >= r.height - LANE_H) {
+    const seg = segAt(t);
+    if (seg) { $("audio").currentTime = seg.start; play(); showBlock(seg); return; }
+  }
+  $("audio").currentTime = Math.min(Math.max(0, t), audioDur());
+});
+
+function refreshBlock() {
+  // Setelah koreksi, panel blok menampilkan pembicara terbaru (atau ditutup).
+  if ($("block-info").hidden || st.blockSeg == null) return;
+  const seg = st.segments.get(st.blockSeg);
+  if (seg) showBlock(seg); else $("block-info").hidden = true;
+}
+
+function showBlock(seg) {
+  st.blockSeg = seg.id;
+  // Panel kecil untuk blok yang diklik: ganti nama pembicaranya, atau pindahkan blok ini saja.
+  const box = $("block-info");
+  const chip = el("span", { className: "chip", textContent: seg.speaker });
+  chip.style.background = color(seg.speaker_id);
+  const parts = [chip, el("span", { className: "mono", textContent: `${fmt(seg.start)}–${fmt(seg.end)}` })];
+  const field = (placeholder, value, label, onSave) => {
+    const input = el("input", { placeholder, value });
+    input.setAttribute("list", "names");
+    const go = () => { const v = input.value.trim(); if (v) { onSave(v); box.hidden = true; } };
+    input.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") go(); if (e.key === "Escape") box.hidden = true; };
+    return [input, el("button", { className: "btn", textContent: label, onclick: go })];
+  };
+  const spk = st.speakers.find((s) => s.id === seg.speaker_id);
+  if (seg.speaker_id != null) {
+    parts.push(el("span", { className: "sep", textContent: "·" }),
+      el("span", { textContent: "Nama orang ini:" }),
+      ...field("Nama pembicara", spk && spk.name ? spk.name : "", "Simpan (semua bagiannya)",
+               (name) => send({ type: "label", speaker_id: seg.speaker_id, name })));
+  }
+  parts.push(el("span", { className: "sep", textContent: "·" }),
+    el("span", { textContent: "Bagian ini saja milik:" }),
+    ...field("Nama", "", "Pindahkan", (name) => send({ type: "reassign", segment_id: seg.id, name })),
+    el("button", { className: "btn ghost", textContent: "✕", title: "Tutup", onclick: () => (box.hidden = true) }));
+  box.replaceChildren(...parts);
+  box.hidden = false;
+}

@@ -10,11 +10,13 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from .file_session import FileSession
+from .impor import ImporGagal, decode_to_wav, download_youtube, is_youtube
 from .session import Models, Session
 from .transcribe import OUTPUT_JSON, OUTPUT_MD, transcribe_session
 
@@ -29,6 +31,7 @@ app.mount("/static", StaticFiles(directory=WEB), name="static")
 _models: Models | None = None
 SESSIONS: dict[str, Session] = {}
 JOBS: dict[str, dict] = {}
+IMPORTS: dict[str, dict] = {}
 
 
 def models() -> Models:
@@ -56,12 +59,112 @@ class NewSession(BaseModel):
     threshold: float = 0.65
 
 
+def new_sid() -> str:
+    sid = datetime.now().strftime("%Y%m%d-%H%M%S")
+    n = 2
+    while sid in SESSIONS or (RECORDINGS / sid).exists():
+        sid = datetime.now().strftime("%Y%m%d-%H%M%S") + f"-{n}"
+        n += 1
+    return sid
+
+
+def clamp_threshold(v: float) -> float:
+    return min(max(v, 0.3), 0.95)
+
+
 @app.post("/api/sessions")
 def create_session(body: NewSession) -> dict:
-    sid = datetime.now().strftime("%Y%m%d-%H%M%S")
+    sid = new_sid()
     SESSIONS[sid] = Session(sid, RECORDINGS, models(), body.title, body.participants,
-                            threshold=min(max(body.threshold, 0.3), 0.95))
+                            threshold=clamp_threshold(body.threshold))
     return {"sid": sid}
+
+
+# ------------------------------------------------------- impor file / YouTube
+class NewImport(NewSession):
+    kind: str = "file"        # "file" atau "youtube"
+    url: str = ""
+    filename: str = ""
+
+
+@app.post("/api/imports")
+def create_import(body: NewImport) -> dict:
+    if body.kind == "youtube":
+        if not is_youtube(body.url):
+            raise HTTPException(400, "Itu bukan link YouTube. Contoh: https://www.youtube.com/watch?v=...")
+        source = {"type": "youtube", "url": body.url.strip()}
+    elif body.kind == "file":
+        if not body.filename:
+            raise HTTPException(400, "Nama berkas kosong")
+        source = {"type": "file", "name": Path(body.filename).name}
+    else:
+        raise HTTPException(400, "Jenis impor tidak dikenal")
+    sid = new_sid()
+    sess = FileSession(sid, RECORDINGS, models(), body.title, body.participants,
+                       threshold=clamp_threshold(body.threshold), source=source)
+    sess.title_auto = not body.title.strip()   # judul diambil dari video / nama berkas
+    SESSIONS[sid] = sess
+    IMPORTS[sid] = {"status": "waiting", "progress": 0.0, "message": "", "error": None}
+    if body.kind == "youtube":
+        _start_import(sess, None)
+    return {"sid": sid}
+
+
+@app.put("/api/imports/{sid}/upload")
+async def upload_import(sid: str, request: Request) -> dict:
+    """Berkas dikirim apa adanya di badan permintaan (tanpa multipart)."""
+    sess = get_session(sid)
+    job = IMPORTS.get(sid)
+    if not isinstance(sess, FileSession) or not job or job["status"] != "waiting":
+        raise HTTPException(409, "Sesi ini tidak menunggu berkas")
+    job.update(status="running", message="Menerima berkas...")
+    src = sess.dir / ("sumber" + Path(sess.source.get("name", "")).suffix.lower())
+    with open(src, "wb") as f:
+        async for chunk in request.stream():
+            f.write(chunk)
+    _start_import(sess, src)
+    return job
+
+
+def _start_import(sess: FileSession, src: Path | None) -> None:
+    job = IMPORTS[sess.sid]
+    job.update(status="running", progress=0.0, message="Menyiapkan...")
+
+    def stage(lo: float, hi: float):
+        def report(p: float, message: str) -> None:
+            job["progress"], job["message"] = round(lo + (hi - lo) * p, 3), message
+        return report
+
+    def work() -> None:
+        nonlocal src
+        try:
+            youtube = src is None
+            if youtube:
+                src, meta = download_youtube(sess.source["url"], sess.dir, stage(0.0, 0.25))
+                sess.source.update(meta)
+                if sess.title_auto and meta["title"]:
+                    sess.title = meta["title"]
+            elif sess.title_auto:
+                sess.title = Path(sess.source["name"]).stem
+            lo = 0.25 if youtube else 0.0
+            decode_to_wav(src, sess.wav_path, stage(lo, lo + 0.1))
+            src.unlink(missing_ok=True)  # cukup simpan WAV-nya
+            sess.analyze(stage(lo + 0.1, 1.0))
+            job.update(status="done", progress=1.0, message="Selesai")
+        except ImporGagal as e:
+            job.update(status="error", error=str(e))
+        except Exception as e:  # noqa: BLE001
+            job.update(status="error", error=f"Kesalahan tak terduga: {e}")
+
+    threading.Thread(target=work, daemon=True).start()
+
+
+@app.get("/api/imports/{sid}")
+def import_status(sid: str) -> dict:
+    job = IMPORTS.get(sid)
+    if job is None:
+        raise HTTPException(404, "Impor tidak ditemukan")
+    return job
 
 
 @app.websocket("/ws/{sid}")
@@ -90,7 +193,10 @@ async def ws_session(ws: WebSocket, sid: str) -> None:
                     target = data.get("target")
                     target = int(target) if isinstance(target, int) else (
                         str(target) if target else None)
-                    events = await asyncio.to_thread(sess.override, target)
+                    if isinstance(sess, FileSession):  # koreksi dari posisi playhead
+                        events = await asyncio.to_thread(sess.override, target, data.get("t"))
+                    else:
+                        events = await asyncio.to_thread(sess.override, target)
                 else:
                     events = await asyncio.to_thread(sess.undo)
                 for ev in events:
@@ -133,6 +239,8 @@ def start_transcribe(sid: str, body: TranscribeRequest) -> dict:
     sess = get_session(sid)
     if sess.recording:
         raise HTTPException(409, "Hentikan rekaman dulu")
+    if isinstance(sess, FileSession) and not sess.analyzed:
+        raise HTTPException(409, "Rekaman belum selesai dianalisis")
     job = JOBS.get(sid)
     if job and job["status"] == "running":
         return job
@@ -157,6 +265,25 @@ def start_transcribe(sid: str, body: TranscribeRequest) -> dict:
 @app.get("/api/sessions/{sid}/transcribe")
 def transcribe_status(sid: str) -> dict:
     return JOBS.get(sid) or {"status": "idle"}
+
+
+@app.get("/api/sessions/{sid}/audio")
+def session_audio(sid: str) -> FileResponse:
+    """Audio untuk pemutar pratinjau (tanpa header unduhan; mendukung Range untuk lompat)."""
+    path = get_session(sid).dir / "audio.wav"
+    if not path.exists():
+        raise HTTPException(404, "Audio belum ada")
+    return FileResponse(path, media_type="audio/wav")
+
+
+@app.get("/api/sessions/{sid}/peaks")
+def session_peaks(sid: str) -> Response:
+    """Puncak gelombang (uint8, 20 per detik). Disajikan langsung, bukan sebagai
+    berkas unduhan: Edge memblokir unduhan .bin yang diambil lewat fetch."""
+    path = get_session(sid).dir / "peaks.bin"
+    if not path.exists():
+        raise HTTPException(404, "Gelombang belum ada")
+    return Response(path.read_bytes(), media_type="application/octet-stream")
 
 
 @app.get("/api/sessions/{sid}/files/{name}")

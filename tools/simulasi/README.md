@@ -16,9 +16,12 @@ sementara (mis. folder scratchpad), bukan di dalam repo.
 | `ekspor_wav_tv.py PROYEK SIM 0.65 3 tv ya` | Simpan audio simulasi TV ke `SIM/rapat_tv.wav` (+1 dtk hening awal) |
 | `bench_transkripsi.py PROYEK WAV model...` | Ukur waktu proses live & transkripsi per model |
 | `uji_e2e_websocket.py WAV model` | Uji server lewat WebSocket seperti browser (server di port 8765) |
+| `uji_impor_edge.mjs EDGE_EXE BERKAS OUTDIR` | Mode impor di Edge headless: pilih berkas, analisis, jawab "Siapa ini?", klik blok di jalur pembicara, tekan channel dari playhead, cetak garis waktu + screenshot. Server di port **8766** |
 | `uji_browser_edge.mjs EDGE_EXE WAV OUTDIR` | Jalankan UI di Edge headless dengan mikrofon palsu (file WAV), tekan tombol konsol, ambil screenshot. Server harus di port **8766** |
 
 Catatan:
+- Jalankan `.ps1` dengan `pwsh` (PowerShell 7). Di Windows PowerShell 5.1 suara
+  Andika/Paul tidak tersedia.
 - `PROYEK` = path folder proyek gaya Windows, mis. `$(pwd -W)` di Git Bash.
 - Port 8765 sering dipakai aplikasi yang sedang dibuka pengguna; jalankan
   server uji di port lain: `python run.py --no-browser --port 8766`.

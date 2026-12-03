@@ -128,7 +128,7 @@ input[type=range] { padding: 0; accent-color: var(--accent); }
 .live-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
 @media (max-width: 960px) { .live-grid { grid-template-columns: 1fr; } }
 .side { position: sticky; top: 70px; }
-.timeline { list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 380px);
+.timeline { position: relative; list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 380px);
   min-height: 200px; overflow-y: auto; }
 .timeline li { display: grid; grid-template-columns: 74px 1fr auto; gap: 10px; align-items: center;
   padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: 14px; }
@@ -155,3 +155,30 @@ input[type=range] { padding: 0; accent-color: var(--accent); }
 .progress { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; margin-top: 12px; }
 #progress-fill { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
 .downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* ============================================================ sumber sesi */
+.tabs { display: flex; gap: 6px; margin-bottom: 20px; padding: 4px; border-radius: 10px;
+  background: var(--strip); border: 1px solid var(--line); }
+.tab { flex: 1; padding: 9px 10px; border: none; border-radius: 7px; background: transparent;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.tab.active { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+.progress .fill { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+
+/* ============================================================ pratinjau */
+.player-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.player-bar .play { width: 44px; justify-content: center; font-size: 16px; }
+.player-bar .pos { font-size: 15px; min-width: 150px; }
+label.inline { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px;
+  font-weight: 500; color: var(--muted); }
+label.inline select { display: inline-block; width: auto; margin: 0; padding: 5px 8px; }
+.player-title { margin-left: auto; color: var(--muted); font-size: 13px; max-width: 40%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wave { display: block; width: 100%; height: 120px; border-radius: 8px; cursor: pointer;
+  background: var(--strip); border: 1px solid var(--strip-edge); }
+.block-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px;
+  font-size: 14px; }
+.block-info input { display: inline-block; width: 180px; margin: 0; padding: 5px 9px; }
+.block-info .btn { padding: 5px 10px; font-size: 13px; }
+.block-info .sep { color: var(--muted); }
+.timeline.seekable .t { cursor: pointer; text-decoration: underline dotted; }
+.timeline li.playing { background: color-mix(in srgb, var(--accent) 12%, transparent); }

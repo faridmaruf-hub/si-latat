@@ -116,8 +116,11 @@ class Session:
         title: str = "",
         participants: list[str] | None = None,
         threshold: float = 0.5,
+        live: bool = True,
     ):
         self.sid = sid
+        self.live = live
+        self.source: dict | None = None   # asal rekaman (file / YouTube) untuk mode impor
         self.dir = root / sid
         self.dir.mkdir(parents=True, exist_ok=True)
         self.models = models
@@ -135,7 +138,7 @@ class Session:
         self._next_seg = 1
         self.clips: dict[int, np.ndarray] = {}
         self.total_samples = 0
-        self.recording = True
+        self.recording = live
         self._pending_vad = np.zeros(0, dtype=np.float32)
         self._override: PendingOverride | None = None
         self._undo: dict | None = None
@@ -145,10 +148,12 @@ class Session:
         self._active_manual = False       # dibuka oleh klik notulis?
         self._last_click_t = -1e9
         self._deferred: dict | None = None  # klik yang menunggu analisis
-        self._wav = wave.open(str(self.dir / "audio.wav"), "wb")
-        self._wav.setnchannels(1)
-        self._wav.setsampwidth(2)
-        self._wav.setframerate(SAMPLE_RATE)
+        self._wav = None
+        if live:
+            self._wav = wave.open(str(self.dir / "audio.wav"), "wb")
+            self._wav.setnchannels(1)
+            self._wav.setsampwidth(2)
+            self._wav.setframerate(SAMPLE_RATE)
 
     @property
     def now(self) -> float:
@@ -436,10 +441,11 @@ class Session:
     def _last_seg_end(self) -> float:
         return self.segments[-1]["end"] if self.segments else 0.0
 
-    def _move_since(self, t: float, tid: int) -> tuple[float, int]:
+    def _move_since(self, t: float, tid: int, until: float = float("inf")) -> tuple[float, int]:
+        """Pindahkan potongan bicara sejak `t` (sampai `until`) ke pembicara `tid`."""
         moved_sec, moved_n = 0.0, 0
         for seg in list(self.segments):
-            if seg["end"] <= t + 0.05:
+            if seg["end"] <= t + 0.05 or seg["start"] >= until - 0.05:
                 continue
             if seg["start"] < t - 0.05:  # potongan terbelah oleh titik pergantian
                 seg = self._split(seg, t)
@@ -589,6 +595,8 @@ class Session:
             "sid": self.sid,
             "title": self.title,
             "recording": self.recording,
+            "mode": "live" if self.live else "file",
+            "source": self.source,
             "duration": round(self.now, 1),
             "participants": self.participants,
             "speakers": speakers,

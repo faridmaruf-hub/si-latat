@@ -120,10 +120,20 @@ def pack_windows(turns: list[dict], clips: list[np.ndarray],
 
 def render_markdown(session: dict, turns: list[dict], model: str, duration: float) -> str:
     speakers = sorted({t["speaker"] for t in turns if t["speaker"] != "?"})
-    lines = [
-        f"# Transkrip: {session.get('title', 'Rapat')}",
-        "",
-        f"- Tanggal: {session.get('started_at', '-').replace('T', ' ')}",
+    src = session.get("source") or {}
+    lines = [f"# Transkrip: {session.get('title', 'Rapat')}", ""]
+    if src.get("type") == "youtube":
+        lines.append(f"- Sumber: YouTube, \"{src.get('title', '')}\""
+                     + (f" ({src['channel']})" if src.get("channel") else ""))
+        lines.append(f"- Link: {src.get('url', '-')}")
+        d = src.get("upload_date") or ""
+        if len(d) == 8:
+            lines.append(f"- Tanggal unggah: {d[:4]}-{d[4:6]}-{d[6:]}")
+    elif src.get("type") == "file":
+        lines.append(f"- Sumber: berkas `{src.get('name', '-')}`")
+    else:
+        lines.append(f"- Tanggal: {session.get('started_at', '-').replace('T', ' ')}")
+    lines += [
         f"- Durasi: {fmt_time(duration)}",
         f"- Pembicara: {', '.join(speakers) or '-'}",
     ]

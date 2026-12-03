@@ -27,8 +27,20 @@
 
   <!-- 1. Persiapan -->
   <main id="view-setup" class="view narrow">
-    <h1>Rapat baru</h1>
-    <label>Judul rapat
+    <h1>Sesi baru</h1>
+    <div class="tabs" role="tablist">
+      <button id="tab-live" class="tab active" role="tab">● Rekam langsung</button>
+      <button id="tab-file" class="tab" role="tab">⇪ Dari rekaman / YouTube</button>
+    </div>
+    <div id="import-source" hidden>
+      <label>Berkas rekaman <span class="hint">(mp3, m4a, wav, mp4, dll. Dari HP, perekam, atau video)</span>
+        <input id="in-file" type="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.opus,.flac,.mp4,.mkv,.webm,.mov">
+      </label>
+      <label>atau link YouTube <span class="hint">(video publik atau unlisted; siaran live yang sudah selesai juga bisa)</span>
+        <input id="in-url" type="url" placeholder="https://www.youtube.com/watch?v=...">
+      </label>
+    </div>
+    <label>Judul <span id="title-hint" class="hint" hidden>(kosongkan untuk memakai judul video / nama berkas)</span>
       <input id="in-title" placeholder="mis. Rapat Evaluasi Kuartal III">
     </label>
     <label>Daftar peserta <span class="hint">(opsional, satu nama per baris. Tiap peserta menjadi satu channel di konsol; peserta bisa ditambah di tengah rapat)</span>
@@ -40,15 +52,48 @@
         Lebih rendah = lebih mudah menganggap suara mirip sebagai orang yang sama.</span>
     </label>
     <button id="btn-start" class="btn primary big">● Mulai Rekam</button>
+    <button id="btn-import" class="btn primary big" hidden>Analisis rekaman</button>
+    <div id="import-progress" hidden>
+      <div class="progress"><div id="import-fill" class="fill"></div></div>
+      <p id="import-msg" class="hint"></p>
+    </div>
     <p id="setup-error" class="error" hidden></p>
   </main>
 
   <!-- 2. Rekam: konsol + garis waktu -->
   <main id="view-live" class="view" hidden>
+    <!-- Pratinjau rekaman (mode impor) -->
+    <section id="player" class="panel player" hidden>
+      <div class="player-bar">
+        <button id="btn-play" class="btn primary play" title="Putar / jeda (Spasi)">▶</button>
+        <span id="pos" class="mono pos">00:00:00 / 00:00:00</span>
+        <button id="btn-back" class="btn" title="Mundur 5 detik (←)">−5 dtk</button>
+        <button id="btn-fwd" class="btn" title="Maju 5 detik (→)">+5 dtk</button>
+        <label class="inline">Kecepatan
+          <select id="in-rate">
+            <option value="0.75">0,75x</option><option value="1" selected>1x</option>
+            <option value="1.25">1,25x</option><option value="1.5">1,5x</option><option value="2">2x</option>
+          </select>
+        </label>
+        <label class="inline">Tampilan
+          <select id="in-zoom">
+            <option value="0">Seluruh rekaman</option><option value="600">10 menit</option>
+            <option value="120" selected>2 menit</option><option value="30">30 detik</option>
+          </select>
+        </label>
+        <span id="player-title" class="player-title"></span>
+      </div>
+      <canvas id="wave" class="wave" title="Klik gelombang untuk lompat. Klik blok berwarna untuk mendengar dan mengganti nama."></canvas>
+      <div id="block-info" class="block-info" hidden></div>
+      <audio id="audio" preload="auto"></audio>
+    </section>
     <section class="console-wrap">
       <div class="console-head">
         <h2>Konsol peserta</h2>
-        <span class="hint">Tekan channel (atau tombol angkanya) saat orang itu bicara.
+        <span id="console-hint-file" class="hint" hidden>Putar rekaman, lalu tekan channel (atau angkanya) saat orang itu
+          bicara: giliran yang sedang diputar dipindahkan ke orang itu. Tidak perlu diputar sampai habis.
+          <kbd>Spasi</kbd> putar/jeda · <kbd>←</kbd><kbd>→</kbd> 5 dtk · <kbd>N</kbd> orang baru · <kbd>Ctrl</kbd>+<kbd>Z</kbd> batalkan</span>
+        <span id="console-hint-live" class="hint">Tekan channel (atau tombol angkanya) saat orang itu bicara.
           Aplikasi akan mundur sendiri untuk mencari awal kalimatnya.
           <kbd>N</kbd> orang baru · <kbd>P</kbd> tambah peserta · <kbd>Ctrl</kbd>+<kbd>Z</kbd> batalkan</span>
       </div>
@@ -70,7 +115,7 @@
         </section>
         <section id="transcribe-panel" class="panel" hidden>
           <h2>Transkripsi</h2>
-          <p class="hint">Rekaman selesai. Pastikan semua pembicara sudah diberi nama, lalu jalankan transkripsi.</p>
+          <p id="transcribe-hint" class="hint">Rekaman selesai. Pastikan semua pembicara sudah diberi nama, lalu jalankan transkripsi.</p>
           <label>Model Whisper
             <select id="in-model">
               <option value="large-v3-turbo" selected>large-v3-turbo: akurat (disarankan)</option>
@@ -93,7 +138,7 @@
             <a id="dl-md" class="btn">Unduh transkrip (.md)</a>
             <button id="btn-copy" class="btn">Salin transkrip</button>
             <a id="dl-wav" class="btn ghost">Unduh audio (.wav)</a>
-            <a href="/" class="btn ghost">Rapat baru</a>
+            <a href="/" class="btn ghost">Sesi baru</a>
           </div>
         </section>
       </aside>

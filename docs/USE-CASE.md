@@ -21,8 +21,8 @@ audio** dan **output** yang diminta.
  Line-out mixer FOH  ─┤──▶  Kenali pembicara  ──▶  Transkripsi    ──▶   Berita acara
  Audio tab browser 🔜 ─┘     (konsol peserta)       Whisper              Rilis berita
                                                     (di laptop)          Facebook / Instagram
- File rekaman HP 🔜   ─┐──▶  Analisis file +                              Utas X / Threads
- Link YouTube 🔜      ─┘     pratinjau (opsional)                         Ringkasan sambutan
+ File rekaman HP      ─┐──▶  Analisis file +                              Utas X / Threads
+ Link YouTube         ─┘     pratinjau (opsional)                         Ringkasan sambutan
                                                                          (Claude + skill)
 ```
 
@@ -38,8 +38,8 @@ audio** dan **output** yang diminta.
 |---|---|---|---|---|
 | 1 | Rapat | Mikrofon laptop | Langsung, saat rapat | Notula resmi |
 | 2 | Acara dengan sambutan | Line-out mixer FOH | Langsung, mengikuti rundown | Rilis berita + media sosial |
-| 3 | Seminar dari rekaman HP | File (mp3/m4a/wav) 🔜 | Sesudahnya, di pratinjau (opsional) | Transkrip, atau publikasi |
-| 4 | Kegiatan di YouTube | Link YouTube 🔜 atau audio tab 🔜 | Sesudahnya (video) atau langsung (live) | Sama dengan skenario 2 atau 3 |
+| 3 | Seminar dari rekaman HP | File (mp3/m4a/wav) | Sesudahnya, di pratinjau (opsional) | Transkrip, atau publikasi |
+| 4 | Kegiatan di YouTube | Link YouTube atau audio tab 🔜 | Sesudahnya (video) atau langsung (live) | Sama dengan skenario 2 atau 3 |
 
 ---
 
@@ -239,7 +239,7 @@ unggahan lewat konektor UMBJM Socials. Tayang hanya setelah disetujui manusia.
 
 ---
 
-## Skenario 3: Seminar dari rekaman HP 🔜
+## Skenario 3: Seminar dari rekaman HP
 
 **Situasi.** Dosen merekam seminar nasional dengan HP di meja depan (file m4a,
 2 jam, 3 narasumber + moderator + sesi tanya jawab). Ia minta "tolong jadikan
@@ -288,7 +288,7 @@ tanya jawab bisa banyak `[tidak jelas]`.
 
 ---
 
-## Skenario 4: Kegiatan di YouTube 🔜
+## Skenario 4: Kegiatan di YouTube
 
 **Situasi A (video).** Kuliah umum disiarkan live di kanal YouTube kampus
 kemarin dan sekarang tersimpan sebagai video. Humas ingin berita dan ringkasan.
@@ -302,7 +302,7 @@ kemarin dan sekarang tersimpan sebagai video. Humas ingin berita dan ringkasan.
 Kelebihan dibanding rekaman HP: audio YouTube biasanya diambil langsung dari
 mixer, sehingga suara jernih dan pembicara lebih mudah dibedakan.
 
-**Situasi B (sedang live).** Notulis ingin mengikuti siaran yang sedang
+**Situasi B (sedang live) 🔜.** Notulis ingin mengikuti siaran yang sedang
 berlangsung dan menandai pembicara saat itu juga.
 
 1. Buka siaran di tab browser lain (YouTube, Zoom web, Facebook Live, dll.).
