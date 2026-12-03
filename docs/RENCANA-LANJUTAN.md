@@ -118,7 +118,16 @@ Alur langkah demi langkah + contoh output untuk tiga skenario:
   *berubah* (jenis kegiatan, data acara, pembicara + jabatan, output yang
   dicentang, transkrip) dan memanggil skill. Simpan juga sebagai berkas.
 
-### 5. Skill Claude "Tukang Catat"
+### 5. 🟡 Skill Claude "Tukang Catat" (disetujui; tinggal uji di claude.ai)
+Draf di `skill/tukang-catat/` (3 Desember 2026): berita acara mengikuti templat
+resmi UMBJM (Rapat & Senat); notula dirancang baru selaras gaya surat UMBJM
+(identitas, A Pembukaan, B Pembahasan per agenda, C Keputusan & tindak lanjut
+dalam tabel, D Penutup, tanda tangan pimpinan + notulis); rilis mengikuti pola
+4 artikel terbaru umbjm.ac.id; aturan media sosial; ringkasan sambutan.
+Rancangan notula disetujui pemilik. Templat Word berkop disalin ke `assets/`
+(pribadi, tidak di-commit) dan diisi oleh `scripts/buat_docx.py`.
+Belum: uji di claude.ai dengan transkrip nyata.
+
 - Berisi bagian yang *tetap*: template notula & berita acara resmi UMBJM,
   gaya rilis berita website, aturan panjang tiap media sosial, hashtag resmi,
   aturan ketelitian.
@@ -135,7 +144,8 @@ Alur langkah demi langkah + contoh output untuk tiga skenario:
   untuk disetujui sebelum masuk skill.
 - **Rilis berita**: contoh gaya diambil dari rilis yang sudah terbit di website
   umbjm.ac.id (dibaca saat mengerjakan langkah 5).
-- Masih ditunggu: **hashtag resmi** dan akun yang biasa di-tag.
+- **Tagar**: belum ada tagar kampanye resmi; skill memakai #UMBJM + tagar topik.
+  Bisa ditambahkan di `skill/tukang-catat/references/media-sosial.md` kapan saja.
 
 ## Catatan untuk panduan pengguna
 - Untuk acara dengan sound system, **ambil audio dari line-out/aux mixer FOH**

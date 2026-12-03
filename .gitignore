@@ -23,3 +23,7 @@ models/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# Skill: paket unggahan & templat Word pribadi (berisi kop resmi, tidak untuk repo publik)
+dist/
+skill/tukang-catat/assets/

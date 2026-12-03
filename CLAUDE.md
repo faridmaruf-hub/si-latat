@@ -43,6 +43,9 @@ urutan kerja yang sudah disepakati, dan masukan yang ditunggu dari pemilik.
 - `tukang_catat/web/`: HTML/CSS/JS tanpa build; `recorder-worklet.js` gabung kanal ke mono
   + downsample ke 16 kHz. Sumber rekam langsung: mikrofon (`getUserMedia`) atau audio
   tab/layar (`getDisplayMedia`, video langsung dihentikan).
+- `skill/tukang-catat/`: skill Claude (SKILL.md + `references/` per jenis dokumen).
+  Kemas dengan `tools/buat_skill_zip.py` → `dist/tukang-catat.zip`; cara pasang di
+  `docs/PASANG-SKILL.md`. `assets/` (templat Word berkop) pribadi, tidak di-commit.
 - `tools/simulasi/`: skrip uji dengan suara TTS Windows (lihat README di sana).
 - Data sesi: `recordings/<tanggal-jam>/` (gitignored), atau env `TUKANG_CATAT_DATA`.
 

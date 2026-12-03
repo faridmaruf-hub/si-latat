@@ -1,0 +1,43 @@
+# Media Sosial
+
+Semua unggahan diturunkan dari **isi yang sama dengan rilis berita** (fakta,
+angka, kutipan). Jangan menambah klaim baru. Kutipan tetap kata demi kata.
+
+## Tagar & akun
+
+- Selalu sertakan **#UMBJM**. (Belum ada tagar kampanye resmi lain; jika nanti
+  ditetapkan, tambahkan di sini.)
+- Tambahkan 2–5 tagar topik sesuai isi, PascalCase tanpa spasi, mis.
+  #WisudaUMBJM, #KampusBerdampak, #BudayaMutu, #KKNUMBJM.
+- Jangan menandai (@) akun orang/lembaga kecuali namanya ada di prompt; sarankan
+  saja di daftar periksa ("pertimbangkan menandai akun …").
+
+## Facebook
+
+- 80–200 kata, 2–4 paragraf pendek. Nada informatif-hangat.
+- Kalimat pertama langsung ke inti (apa, siapa, kapan).
+- Boleh satu kutipan pendek. Boleh 1–2 emoji yang relevan, tidak wajib.
+- Akhiri dengan ajakan ringan atau tautan: "Selengkapnya: [tautan rilis]".
+- Tagar di baris terakhir (3–6).
+
+## Instagram
+
+- Baris pertama (≤125 karakter) adalah **kail**: hal paling menarik dari
+  kegiatan, karena hanya baris ini yang tampil sebelum "selengkapnya".
+- Total ≤2.200 karakter, idealnya 600–1.200. Paragraf pendek dipisah baris kosong.
+- Satu kutipan terkuat diberi baris tersendiri.
+- Tidak ada tautan yang bisa diklik di caption: tulis "Tautan di bio" bila perlu.
+- Tagar di akhir, 5–10.
+- Sertakan juga **saran teks slide/foto** (3–5 baris pendek) untuk desainer, jika
+  kegiatan cocok dijadikan carousel.
+
+## Utas X / Threads
+
+- 3–6 unggahan bernomor `1/5`, `2/5`, …
+- **X: ≤280 karakter** per unggahan (hitung termasuk nomor dan tagar).
+  Threads membolehkan 500, tetapi pakai batas 280 agar satu teks bisa dipakai
+  untuk keduanya.
+- Unggahan 1: inti berita + 1 tagar resmi. Unggahan tengah: satu gagasan per
+  unggahan (kutipan, angka penting, materi). Unggahan terakhir: penutup + tautan rilis.
+- Tulis jumlah karakter tiap unggahan dalam kurung di akhir, mis. `(214)`,
+  supaya mudah diperiksa.
