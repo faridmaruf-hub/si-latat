@@ -55,8 +55,30 @@ Alur langkah demi langkah + contoh output untuk tiga skenario:
 - Rancangan teknis: `Session` perlu sumber audio yang tidak real-time. Pisahkan
   "analisis file" (VAD + embedding seluruh file) dari "koreksi pada waktu t".
   Untuk mode file, `AudioRing` diganti akses ke seluruh audio.
+- **Sumber kedua: link YouTube** (disepakati 3 Desember 2026). Di samping
+  "Pilih file" ada kolom "Tempel link YouTube". Server mengunduh **audio saja**
+  dengan `yt-dlp` (pustaka Python gratis), lalu jalurnya sama persis dengan
+  impor file. Berlaku untuk video biasa dan siaran live yang sudah selesai
+  (YouTube menyimpannya sebagai video).
+  - Tampilkan progress unduhan; simpan judul & URL video di metadata sesi.
+  - `yt-dlp` perlu diperbarui berkala karena YouTube sering berubah: peluncur
+    `.bat` memperbaruinya otomatis.
+  - Video publik & *unlisted* langsung bisa; video privat/khusus anggota butuh
+    cookies browser (opsional, belakangan).
+  - Panduan pengguna: pakai untuk video kegiatan sendiri atau keperluan notula
+    internal (hak cipta).
+  - Subtitle otomatis YouTube tidak dipakai: tanpa label pembicara dan kurang
+    akurat untuk bahasa Indonesia.
 
-### 3. Jenis kegiatan, jabatan, daftar output, dan prompt untuk Claude
+### 3. Ikuti siaran live (tangkap audio tab)
+- Notulis memakai konsol seperti saat rapat, tetapi sumbernya audio siaran,
+  bukan mikrofon. Cara utama: browser menangkap **audio tab** ("bagikan tab +
+  audio" di Chrome/Edge, `getDisplayMedia`), lalu masuk ke jalur rekam langsung
+  yang sudah ada. Berlaku untuk situs apa pun (YouTube, Zoom web, Facebook Live).
+- Alternatif: `yt-dlp` membaca aliran live YouTube dan meneruskannya ke server.
+- Dikerjakan setelah mode impor + link YouTube selesai.
+
+### 4. Jenis kegiatan, jabatan, daftar output, dan prompt untuk Claude
 - Di layar persiapan: **jenis kegiatan** = Rapat / Acara (+ data acara: nama,
   tempat, tanggal, penyelenggara).
 - Mode acara: setiap channel berisi **nama + jabatan** (penting untuk rilis).
@@ -76,7 +98,7 @@ Alur langkah demi langkah + contoh output untuk tiga skenario:
   *berubah* (jenis kegiatan, data acara, pembicara + jabatan, output yang
   dicentang, transkrip) dan memanggil skill. Simpan juga sebagai berkas.
 
-### 4. Skill Claude "Tukang Catat"
+### 5. Skill Claude "Tukang Catat"
 - Berisi bagian yang *tetap*: template notula & berita acara resmi UMBJM,
   gaya rilis berita website, aturan panjang tiap media sosial, hashtag resmi,
   aturan ketelitian.
