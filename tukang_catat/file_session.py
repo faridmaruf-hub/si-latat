@@ -44,8 +44,10 @@ class FullAudio:
 class FileSession(Session):
     def __init__(self, sid: str, root: Path, models: Models, title: str = "",
                  participants: list[str] | None = None, threshold: float = 0.5,
-                 source: dict | None = None):
-        super().__init__(sid, root, models, title, participants, threshold, live=False)
+                 source: dict | None = None, info: dict | None = None,
+                 roles: dict[str, dict] | None = None):
+        super().__init__(sid, root, models, title, participants, threshold, live=False,
+                         info=info, roles=roles)
         self.source = source or {}
         self.analyzed = False
         self._clicks: list[float] = []

@@ -34,6 +34,8 @@ urutan kerja yang sudah disepakati, dan masukan yang ditunggu dari pemilik.
 - `tukang_catat/speakers.py`: `SpeakerTracker` (centroid, ambang, gabung, rebuild).
 - `tukang_catat/transcribe.py`: deteksi bahasa per giliran (Whisper `tiny`),
   kemas giliran berbahasa sama ke jendela ≤28 dtk, kata dikembalikan ke giliran.
+- `tukang_catat/prompt.py`: susun prompt untuk Claude (data kegiatan, pembicara +
+  jabatan, dokumen yang diminta, aturan ketelitian, transkrip) → `prompt-claude.md`.
 - `tukang_catat/app.py`: FastAPI + WebSocket (pesan: biner audio float32 16 kHz;
   JSON `override` (+ `t` playhead di mode impor), `undo`, `label`, `reassign`,
   `add_participant`, `stop`). Impor: `POST /api/imports`, `PUT /api/imports/{sid}/upload`

@@ -14,6 +14,7 @@ const st = {
   // mode impor: "file" = pratinjau rekaman yang sudah jadi
   mode: "live", duration: 0, peaks: null, view0: 0, segList: [], segVersion: 0,
   playingSeg: null, waveCache: null,
+  kind: "rapat", info: {}, roles: {},
 };
 
 // ------------------------------------------------------------------ util
@@ -68,8 +69,55 @@ $("tab-file").addEventListener("click", () => setSource(true));
 $("in-file").addEventListener("change", () => { if ($("in-file").files.length) $("in-url").value = ""; });
 $("in-url").addEventListener("input", () => { if ($("in-url").value) $("in-file").value = ""; });
 
-const readParticipants = () =>
-  $("in-participants").value.split("\n").map((s) => s.trim()).filter(Boolean);
+// ------------------------------------------------------- data kegiatan
+// Baris peserta: "Nama | Jabatan" (rapat) atau "Nama | Jabatan | Bagian acara" (acara).
+const peopleLines = () => $("in-participants").value.split("\n")
+  .map((line) => line.split("|").map((x) => x.trim()))
+  .filter((parts) => parts[0]);
+const readParticipants = () => peopleLines().map((p) => p[0]);
+const readRoles = () => Object.fromEntries(peopleLines()
+  .filter((p) => p[1] || p[2]).map((p) => [p[0], { jabatan: p[1] || "", bagian: p[2] || "" }]));
+const readInfo = () => ({
+  kind: st.kind, date: $("in-date").value, place: $("in-place").value.trim(),
+  organizer: $("in-organizer").value.trim(),
+  ...(st.kind === "rapat" ? { leader: $("in-leader").value.trim(), scribe: $("in-scribe").value.trim(),
+                              agenda: $("in-agenda").value.trim() } : {}),
+});
+const sessionBody = () => ({
+  title: $("in-title").value, participants: readParticipants(), roles: readRoles(),
+  info: readInfo(), threshold: Number($("in-threshold").value),
+});
+
+function setKind(kind) {
+  st.kind = kind;
+  const acara = kind === "acara";
+  $("kind-rapat").classList.toggle("active", !acara);
+  $("kind-acara").classList.toggle("active", acara);
+  $("rapat-fields").hidden = acara;
+  $("title-label").textContent = acara ? "Nama acara" : "Judul rapat";
+  $("in-title").placeholder = acara ? "mis. Wisuda Periode II Tahun 2026" : "mis. Rapat Evaluasi Kuartal III";
+  $("people-label").textContent = acara ? "Pembicara (urut sesuai rundown)" : "Daftar peserta";
+  $("people-hint").innerHTML = acara
+    ? "(opsional) Satu orang per baris: <b>Nama | Jabatan | Bagian acara</b>. Urutan baris = urutan channel di konsol."
+    : "(opsional) Satu orang per baris, jabatan setelah tanda <b>|</b>. Tiap orang menjadi satu channel di konsol; peserta bisa ditambah di tengah rapat.";
+  $("in-participants").placeholder = acara
+    ? "Rina Kartika | MC | Pembawa acara\nProf. Dr. Lukman Hakim | Rektor | Sambutan Rektor\nNadia Putri | Wisudawan terbaik | Sambutan wisudawan"
+    : "Dr. Hana Pratiwi | Dekan\nArif Setiawan, M.Pd. | Wakil Dekan I\nSiti Aminah | Kaprodi Keperawatan";
+}
+$("kind-rapat").addEventListener("click", () => setKind("rapat"));
+$("kind-acara").addEventListener("click", () => setKind("acara"));
+$("in-participants").addEventListener("input", () => {
+  $("names-setup").replaceChildren(...readParticipants().map((n) => el("option", { value: n })));
+});
+{
+  const d = new Date();
+  $("in-date").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  // Nama notulis & unit biasanya sama dari sesi ke sesi.
+  for (const [id, keyName] of [["in-scribe", "notulis"], ["in-organizer", "unit"]]) {
+    $(id).value = localStorage.getItem(keyName) || "";
+    $(id).addEventListener("change", () => localStorage.setItem(keyName, $(id).value.trim()));
+  }
+}
 
 function setupError(text) {
   $("setup-error").textContent = text;
@@ -92,8 +140,7 @@ $("btn-import").addEventListener("click", async () => {
     st.participants = readParticipants();
     const res = await fetch("/api/imports", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: $("in-title").value, participants: st.participants,
-                             threshold: Number($("in-threshold").value),
+      body: JSON.stringify({ ...sessionBody(),
                              kind: file ? "file" : "youtube", url, filename: file ? file.name : "" }),
     });
     if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
@@ -136,8 +183,7 @@ $("btn-start").addEventListener("click", async () => {
     st.participants = readParticipants();
     const res = await fetch("/api/sessions", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: $("in-title").value, participants: st.participants,
-                             threshold: Number($("in-threshold").value),
+      body: JSON.stringify({ ...sessionBody(),
                              source: liveSource() === "tab" ? { type: "tab" } : null }),
     });
     if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
@@ -244,6 +290,9 @@ function handle(msg) {
   switch (msg.type) {
     case "state":
       st.speakers = msg.speakers;
+      st.info = msg.info || {};
+      st.roles = msg.roles || {};
+      st.kind = st.info.kind || st.kind;
       st.participants = msg.participants;
       st.canUndo = msg.can_undo;
       st.segments = new Map(msg.segments.map((s) => [s.id, s]));
@@ -333,6 +382,10 @@ function renderConsole() {
       el("div", { className: "meter" }, fill),
       el("div", { className: "talk mono", textContent: fmtShort(sec) }),
       name);
+    const role = st.roles[spk.label];
+    if (role && (role.bagian || role.jabatan))
+      strip.append(el("div", { className: "role", textContent: role.bagian || role.jabatan,
+                               title: [role.jabatan, role.bagian].filter(Boolean).join(" · ") }));
     if (st.live.speaking && st.live.speaker_id === spk.id) strip.classList.add("live");
     if (st.pending === spk.id) strip.classList.add("pending");
     strip.onclick = () => pressChannel(spk.id);
@@ -604,10 +657,11 @@ async function poll() {
     $("btn-transcribe").disabled = false;
     return;
   }
-  $("progress-msg").textContent = "Transkrip selesai. Berikan berkas .md ini ke Claude untuk dibuatkan notula.";
+  $("progress-msg").textContent = "Transkrip selesai. Lanjutkan di panel \"Dokumen untuk Claude\" di bawah.";
   $("dl-md").href = `/api/sessions/${st.sid}/files/transkrip.md`;
   $("dl-wav").href = `/api/sessions/${st.sid}/files/audio.wav`;
   $("downloads").hidden = false;
+  showPromptPanel();
   $("btn-transcribe").disabled = false;
   $("btn-transcribe").textContent = "Transkripsi ulang";
 }
@@ -854,3 +908,139 @@ function showBlock(seg) {
   box.replaceChildren(...parts);
   box.hidden = false;
 }
+
+// ================================================== dokumen untuk Claude
+// Panel terakhir: data kegiatan, jabatan pembicara, dokumen yang diminta.
+// Prompt disusun server (tukang_catat/prompt.py) dan disalin ke clipboard.
+const OUTPUTS = [
+  ["notula", "Notula resmi"], ["berita_acara", "Berita acara"],
+  ["ringkasan", "Ringkasan isi sambutan / paparan"], ["rilis", "Rilis berita website"],
+  ["facebook", "Facebook"], ["instagram", "Instagram"], ["x_threads", "Utas X / Threads"],
+];
+const DEFAULT_OUTPUTS = {
+  rapat: ["notula"],
+  acara: ["ringkasan", "rilis", "facebook", "instagram", "x_threads"],
+};
+
+function showPromptPanel() {
+  $("prompt-panel").hidden = false;
+  renderPromptForm(st.info.outputs ? st.info.outputs.split(",") : DEFAULT_OUTPUTS[st.kind]);
+}
+
+function renderPromptForm(outputs) {
+  const acara = st.kind === "acara";
+  const info = st.info;
+  const box = $("prompt-form");
+  const field = (label, id, value, type = "text") =>
+    el("label", { className: "compact" }, label, el("input", { id, value: value || "", type }));
+
+  const kinds = el("div", { className: "tabs small" }, ...["rapat", "acara"].map((k) => {
+    const b = el("button", { className: "tab" + (k === st.kind ? " active" : ""),
+                             textContent: k === "rapat" ? "Rapat" : "Acara" });
+    b.onclick = () => { readPromptForm(); st.kind = k; renderPromptForm(DEFAULT_OUTPUTS[k]); };
+    return b;
+  }));
+
+  const checks = el("div", { className: "checks" }, ...OUTPUTS.map(([key, label]) =>
+    el("label", {}, el("input", { type: "checkbox", value: key, checked: outputs.includes(key) }), label)));
+
+  // Pembicara yang benar-benar terdengar, urut sesuai konsol.
+  const talk = talkTimes();
+  const people = consoleSpeakers().filter((s) => (talk[s.id] || 0) > 0);
+  const rows = people.map((spk) => {
+    const r = st.roles[spk.label] || {};
+    const row = el("div", { className: "person" },
+      el("span", { className: "chip", textContent: spk.label }),
+      roleInput("jabatan", "Jabatan", r.jabatan));
+    row.querySelector(".chip").style.background = color(spk.id);
+    if (acara) row.append(roleInput("bagian", "Bagian acara (mis. Sambutan Rektor)", r.bagian));
+    row.dataset.name = spk.label;
+    if (!spk.name) row.append(el("span", { className: "hint",
+      textContent: "Belum bernama: klik ✎ di channel-nya untuk memberi nama." }));
+    return row;
+  });
+
+  box.replaceChildren(
+    el("span", { className: "field-label", textContent: "Jenis kegiatan" }), kinds,
+    el("div", { className: "grid2" }, field("Tanggal", "p-date", info.date, "date"),
+                                      field("Tempat", "p-place", info.place)),
+    field("Penyelenggara / unit", "p-organizer", info.organizer),
+    ...(acara ? [] : [field("Pimpinan rapat", "p-leader", info.leader)]),
+    el("span", { className: "field-label", textContent: "Dokumen yang dibuat" }), checks,
+    el("span", { className: "field-label", textContent: "Pembicara & jabatan" }),
+    ...(rows.length ? rows : [el("p", { className: "hint", textContent: "Belum ada pembicara." })]),
+    el("label", { className: "compact" }, "Catatan untuk Claude ",
+       el("span", { className: "hint", textContent: "(opsional, mis. \"fokus pada keputusan anggaran\")" }),
+       el("textarea", { id: "p-notes", rows: 2, value: info.notes || "" })),
+  );
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // Cadangan bila Clipboard API ditolak (mis. jendela tidak fokus).
+    const ta = el("textarea", { value: text });
+    ta.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    if (!ok) throw new Error("clipboard");
+  }
+}
+
+function roleInput(fieldName, placeholder, value) {
+  const i = el("input", { placeholder, value: value || "" });
+  i.dataset.field = fieldName;  // dataset tidak bisa diisi lewat Object.assign
+  return i;
+}
+
+function readPromptForm() {
+  const v = (id) => ($(id) ? $(id).value.trim() : undefined);
+  const info = { kind: st.kind, date: v("p-date"), place: v("p-place"), organizer: v("p-organizer") };
+  if (st.kind === "rapat") info.leader = v("p-leader");
+  const roles = { ...st.roles };
+  $("prompt-form").querySelectorAll(".person").forEach((row) => {
+    const r = { ...(roles[row.dataset.name] || {}) };
+    row.querySelectorAll("input").forEach((i) => (r[i.dataset.field] = i.value.trim()));
+    roles[row.dataset.name] = r;
+  });
+  const outputs = [...$("prompt-form").querySelectorAll(".checks input:checked")].map((i) => i.value);
+  const notes = v("p-notes") || "";
+  Object.assign(st.info, info, { outputs: outputs.join(","), notes });
+  st.roles = roles;
+  return { info, roles, outputs, notes };
+}
+
+$("btn-prompt").addEventListener("click", async () => {
+  const body = readPromptForm();
+  if (!body.outputs.length) {
+    $("prompt-msg").textContent = "Centang minimal satu dokumen.";
+    return;
+  }
+  const btn = $("btn-prompt");
+  btn.disabled = true;
+  try {
+    const res = await fetch(`/api/sessions/${st.sid}/prompt`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+    const { prompt, words } = await res.json();
+    $("dl-prompt").href = `/api/sessions/${st.sid}/files/prompt-claude.md`;
+    $("dl-prompt").hidden = false;
+    try {
+      await copyText(prompt);
+      btn.textContent = "Tersalin ✓";
+      $("prompt-msg").textContent = `Prompt tersalin (${words.toLocaleString("id-ID")} kata). ` +
+        "Buka claude.ai, tempel (Ctrl+V), lalu kirim. Periksa semua tanda [cek] sebelum dipakai.";
+    } catch {
+      $("prompt-msg").textContent = "Gagal menyalin otomatis. Unduh prompt lalu salin isinya.";
+    }
+  } catch (err) {
+    $("prompt-msg").textContent = "Gagal: " + err.message;
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => ($("btn-prompt").textContent = "Salin prompt untuk Claude"), 2500);
+  }
+});

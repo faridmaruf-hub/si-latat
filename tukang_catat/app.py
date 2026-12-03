@@ -18,12 +18,13 @@ from pydantic import BaseModel
 from .file_session import FileSession
 from .impor import ImporGagal, decode_to_wav, download_youtube, is_youtube
 from .session import Models, Session
+from .prompt import INFO_FIELDS, OUTPUT_PROMPT, OUTPUTS, build_prompt
 from .transcribe import OUTPUT_JSON, OUTPUT_MD, transcribe_session
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = Path(__file__).resolve().parent / "web"
 RECORDINGS = Path(os.environ.get("TUKANG_CATAT_DATA", ROOT / "recordings"))
-DOWNLOADABLE = {OUTPUT_MD, OUTPUT_JSON, "audio.wav", "session.json"}
+DOWNLOADABLE = {OUTPUT_MD, OUTPUT_JSON, OUTPUT_PROMPT, "audio.wav", "session.json"}
 
 app = FastAPI(title="Tukang Catat")
 app.mount("/static", StaticFiles(directory=WEB), name="static")
@@ -58,6 +59,8 @@ class NewSession(BaseModel):
     participants: list[str] = []
     threshold: float = 0.65
     source: dict | None = None   # rekam langsung: None = mikrofon, {"type": "tab"} = audio tab
+    info: dict = {}              # jenis kegiatan, tanggal, tempat, penyelenggara, ...
+    roles: dict[str, dict] = {}  # nama -> {"jabatan", "bagian"}
 
 
 def new_sid() -> str:
@@ -73,11 +76,28 @@ def clamp_threshold(v: float) -> float:
     return min(max(v, 0.3), 0.95)
 
 
+def clean_info(info: dict) -> dict:
+    out = {k: str(info[k]).strip() for k in INFO_FIELDS if info.get(k) is not None}
+    if out.get("kind") not in ("rapat", "acara"):
+        out["kind"] = "rapat"
+    return out
+
+
+def clean_roles(roles: dict) -> dict:
+    out = {}
+    for name, r in roles.items():
+        r = {k: str(r.get(k, "")).strip() for k in ("jabatan", "bagian")}
+        if name.strip() and any(r.values()):
+            out[name.strip()] = r
+    return out
+
+
 @app.post("/api/sessions")
 def create_session(body: NewSession) -> dict:
     sid = new_sid()
     sess = Session(sid, RECORDINGS, models(), body.title, body.participants,
-                   threshold=clamp_threshold(body.threshold))
+                   threshold=clamp_threshold(body.threshold),
+                   info=clean_info(body.info), roles=clean_roles(body.roles))
     if body.source and body.source.get("type") == "tab":
         sess.source = {"type": "tab"}
     SESSIONS[sid] = sess
@@ -105,7 +125,8 @@ def create_import(body: NewImport) -> dict:
         raise HTTPException(400, "Jenis impor tidak dikenal")
     sid = new_sid()
     sess = FileSession(sid, RECORDINGS, models(), body.title, body.participants,
-                       threshold=clamp_threshold(body.threshold), source=source)
+                       threshold=clamp_threshold(body.threshold), source=source,
+                       info=clean_info(body.info), roles=clean_roles(body.roles))
     sess.title_auto = not body.title.strip()   # judul diambil dari video / nama berkas
     SESSIONS[sid] = sess
     IMPORTS[sid] = {"status": "waiting", "progress": 0.0, "message": "", "error": None}
@@ -264,6 +285,31 @@ def start_transcribe(sid: str, body: TranscribeRequest) -> dict:
 
     threading.Thread(target=work, daemon=True).start()
     return job
+
+
+class PromptRequest(BaseModel):
+    info: dict = {}
+    roles: dict[str, dict] = {}
+    outputs: list[str] = []
+    notes: str = ""
+
+
+@app.post("/api/sessions/{sid}/prompt")
+def make_prompt(sid: str, body: PromptRequest) -> dict:
+    """Simpan data kegiatan & jabatan terbaru, lalu susun prompt untuk Claude."""
+    sess = get_session(sid)
+    md = sess.dir / OUTPUT_MD
+    if not md.exists():
+        raise HTTPException(409, "Transkripsi belum selesai")
+    sess.info.update(clean_info({**sess.info, **body.info}))
+    sess.roles = clean_roles(body.roles) if body.roles else sess.roles
+    sess.info["outputs"] = ",".join(o for o in body.outputs if o in OUTPUTS)
+    sess.info["notes"] = body.notes.strip()
+    sess.save()
+    text = build_prompt(json.loads((sess.dir / "session.json").read_text(encoding="utf-8")),
+                        md.read_text(encoding="utf-8"), body.outputs, body.notes)
+    (sess.dir / OUTPUT_PROMPT).write_text(text, encoding="utf-8")
+    return {"prompt": text, "words": len(text.split())}
 
 
 @app.get("/api/sessions/{sid}/transcribe")

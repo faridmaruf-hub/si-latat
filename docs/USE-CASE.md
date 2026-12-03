@@ -52,9 +52,9 @@ membawa laptop dan meletakkannya di tengah meja.
 
 **Sebelum rapat (±2 menit)**
 1. Klik dua kali `Jalankan Tukang Catat.bat`. Browser terbuka di layar persiapan.
-2. Pilih **jenis kegiatan: Rapat** 🔜.
-3. Isi judul ("Rapat Pimpinan Fakultas Desember 2026") serta tempat dan tanggal 🔜.
-4. Isi daftar peserta, satu per baris. Jabatan boleh diisi 🔜 (berguna untuk notula):
+2. Pilih **jenis kegiatan: Rapat**.
+3. Isi judul ("Rapat Pimpinan Fakultas Desember 2026") serta tempat dan tanggal.
+4. Isi daftar peserta, satu per baris. Jabatan boleh diisi setelah tanda `|` (berguna untuk notula):
    ```
    Dr. Hana Pratiwi | Dekan
    Arif Setiawan, M.Pd. | Wakil Dekan I
@@ -81,9 +81,9 @@ membawa laptop dan meletakkannya di tengah meja.
     memperbaikinya.
 12. Klik **Mulai Transkripsi**. Laptop bekerja ±30 menit untuk rapat 1 jam
     (`large-v3-turbo` di CPU). Notulis boleh mengerjakan hal lain.
-13. Di daftar output 🔜, **Notula resmi** sudah tercentang. Centang **Berita
+13. Di panel **Dokumen untuk Claude**, **Notula resmi** sudah tercentang. Centang **Berita
     acara** kalau diperlukan.
-14. Klik **Salin prompt untuk Claude** 🔜, buka claude.ai, tempel, kirim.
+14. Klik **Salin prompt untuk Claude**, buka claude.ai, tempel, kirim.
 15. Claude menulis notula dengan skill Tukang Catat 🔜. Notulis memeriksa bagian
     bertanda `[cek]`, memperbaiki, lalu menyalin ke Word / Google Docs dengan
     kop resmi.
@@ -117,7 +117,7 @@ kuliah praktik yang ujiannya memang mundur karena jadwal lab...
 ```markdown
 NOTULA RAPAT                                    [kop & nomor sesuai template UMBJM]
 
-Hari/Tanggal : Rabu, 10 Desember 2026
+Hari/Tanggal : Kamis, 10 Desember 2026
 Waktu        : 09.02 – 10.17 WITA
 Tempat       : Ruang Rapat Dekanat
 Pimpinan     : Dr. Hana Pratiwi (Dekan)
@@ -158,16 +158,16 @@ rilis berita di website dan unggahan media sosial **di hari yang sama**.
 1. **Sambungkan laptop ke line-out / aux mixer FOH** (kabel 3,5 mm atau USB
    audio interface). Jangan merekam suara speaker dari udara: semua suara jadi
    mirip (terukur 95–97% pada simulasi) dan transkripsi kurang akurat.
-2. Pilih **jenis kegiatan: Acara** 🔜. Isi data acara: nama, tempat, tanggal,
+2. Pilih **jenis kegiatan: Acara**. Isi data acara: nama, tempat, tanggal,
    penyelenggara.
-3. Isi channel sesuai **rundown**, lengkap dengan jabatan 🔜:
+3. Isi channel sesuai **rundown**, dengan format `Nama | Jabatan | Bagian acara`:
    ```
-   MC              | Rina Kartika
-   Pembacaan ayat  | Ahmad Fauzi
-   Laporan panitia | Dr. Budi Santoso, Ketua Panitia
-   Sambutan rektor | Prof. Dr. Lukman Hakim, Rektor
-   Sambutan LLDIKTI| Dr. Maya Sari, Kepala LLDIKTI Wilayah XI [cek jabatan]
-   Perwakilan wisudawan | Nadia Putri
+   Rina Kartika | MC | Pembawa acara
+   Ahmad Fauzi | Qari | Pembacaan ayat suci
+   Dr. Budi Santoso | Ketua Panitia | Laporan panitia
+   Prof. Dr. Lukman Hakim | Rektor | Sambutan Rektor
+   Dr. Maya Sari | Kepala LLDIKTI Wilayah XI [cek] | Sambutan LLDIKTI
+   Nadia Putri | Wisudawan terbaik | Sambutan perwakilan wisudawan
    ```
 4. Klik **● Mulai Rekam**.
 
@@ -182,7 +182,7 @@ rilis berita di website dan unggahan media sosial **di hari yang sama**.
 7. Berhenti, lalu transkripsi. Acara 3 jam memakan waktu ±1,5 jam di CPU laptop.
    Tips: kalau rilis harus terbit cepat, pilih model `small` (lebih cepat) atau
    transkripsi hanya bagian sambutan 🔜 (gagasan, belum direncanakan).
-8. Daftar output 🔜 untuk Acara sudah tercentang: **Ringkasan sambutan, Rilis
+8. Daftar output untuk Acara sudah tercentang: **Ringkasan sambutan, Rilis
    berita, Facebook, Instagram, X/Threads**. Berita acara opsional.
 9. Salin prompt → claude.ai → periksa `[cek]` → terbitkan.
 
@@ -319,7 +319,7 @@ notula internal. Video privat / khusus anggota belum didukung.
 
 ---
 
-## Prompt untuk Claude 🔜 (contoh bentuk)
+## Prompt untuk Claude (contoh bentuk)
 
 Prompt hanya membawa bagian yang **berubah** tiap kegiatan. Aturan yang **tetap**
 (template, gaya, panjang tiap media, hashtag, ketelitian) ada di skill.

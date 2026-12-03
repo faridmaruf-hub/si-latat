@@ -51,17 +51,46 @@
         <input id="in-url" type="url" placeholder="https://www.youtube.com/watch?v=...">
       </label>
     </div>
-    <label>Judul <span id="title-hint" class="hint" hidden>(kosongkan untuk memakai judul video / nama berkas)</span>
+    <span class="field-label">Jenis kegiatan</span>
+    <div class="tabs small" role="tablist">
+      <button id="kind-rapat" class="tab active" data-kind="rapat">Rapat
+        <span class="hint">notula resmi</span></button>
+      <button id="kind-acara" class="tab" data-kind="acara">Acara
+        <span class="hint">sambutan, seminar, wisuda: rilis & media sosial</span></button>
+    </div>
+    <label><span id="title-label">Judul rapat</span> <span id="title-hint" class="hint" hidden>(kosongkan untuk memakai judul video / nama berkas)</span>
       <input id="in-title" placeholder="mis. Rapat Evaluasi Kuartal III">
     </label>
-    <label>Daftar peserta <span class="hint">(opsional, satu nama per baris. Tiap peserta menjadi satu channel di konsol; peserta bisa ditambah di tengah rapat)</span>
-      <textarea id="in-participants" rows="5" placeholder="Pak Ahmad&#10;Bu Rina&#10;Mas Dodi"></textarea>
+    <div class="grid2">
+      <label>Tanggal <input id="in-date" type="date"></label>
+      <label>Tempat <input id="in-place" placeholder="mis. Ruang Rapat Dekanat"></label>
+    </div>
+    <label>Penyelenggara / unit <span class="hint">(opsional)</span>
+      <input id="in-organizer" placeholder="mis. Fakultas Keperawatan dan Ilmu Kesehatan">
     </label>
-    <label>Kepekaan pembeda suara: <b id="th-value">0.65</b>
-      <input id="in-threshold" type="range" min="0.40" max="0.90" step="0.01" value="0.65">
-      <span class="hint">Lebih tinggi = lebih cepat menganggap suara sebagai orang baru (lebih sering bertanya).
-        Lebih rendah = lebih mudah menganggap suara mirip sebagai orang yang sama.</span>
+    <div id="rapat-fields">
+      <div class="grid2">
+        <label>Pimpinan rapat <input id="in-leader" list="names-setup" placeholder="nama"></label>
+        <label>Notulis <input id="in-scribe" placeholder="nama Anda"></label>
+      </div>
+      <label>Agenda <span class="hint">(opsional, satu per baris; membantu Claude menyusun notula)</span>
+        <textarea id="in-agenda" rows="3" placeholder="Evaluasi pelaksanaan UTS&#10;Persiapan akreditasi"></textarea>
+      </label>
+    </div>
+    <label><span id="people-label">Daftar peserta</span>
+      <span id="people-hint" class="hint">(opsional) Satu orang per baris, jabatan setelah tanda <b>|</b>.
+        Tiap orang menjadi satu channel di konsol; peserta bisa ditambah di tengah rapat.</span>
+      <textarea id="in-participants" rows="5" placeholder="Dr. Hana Pratiwi | Dekan&#10;Arif Setiawan, M.Pd. | Wakil Dekan I&#10;Siti Aminah | Kaprodi Keperawatan"></textarea>
     </label>
+    <datalist id="names-setup"></datalist>
+    <details class="advanced">
+      <summary>Pengaturan lanjutan</summary>
+      <label>Kepekaan pembeda suara: <b id="th-value">0.65</b>
+        <input id="in-threshold" type="range" min="0.40" max="0.90" step="0.01" value="0.65">
+        <span class="hint">Lebih tinggi = lebih cepat menganggap suara sebagai orang baru (lebih sering bertanya).
+          Lebih rendah = lebih mudah menganggap suara mirip sebagai orang yang sama.</span>
+      </label>
+    </details>
     <button id="btn-start" class="btn primary big">● Mulai Rekam</button>
     <button id="btn-import" class="btn primary big" hidden>Analisis rekaman</button>
     <div id="import-progress" hidden>
@@ -151,6 +180,18 @@
             <a id="dl-wav" class="btn ghost">Unduh audio (.wav)</a>
             <a href="/" class="btn ghost">Sesi baru</a>
           </div>
+        </section>
+        <section id="prompt-panel" class="panel" hidden>
+          <h2>Dokumen untuk Claude</h2>
+          <p class="hint">Lengkapi data di bawah, centang dokumen yang dibutuhkan, lalu salin prompt
+            dan tempel di <a href="https://claude.ai/new" target="_blank" rel="noopener">claude.ai</a>.</p>
+          <div id="prompt-form"></div>
+          <div class="downloads">
+            <button id="btn-prompt" class="btn primary">Salin prompt untuk Claude</button>
+            <a id="dl-prompt" class="btn" hidden>Unduh prompt (.md)</a>
+            <a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Buka claude.ai ↗</a>
+          </div>
+          <p id="prompt-msg" class="hint"></p>
         </section>
       </aside>
     </div>

@@ -31,6 +31,12 @@ pijakan untuk sesi pengembangan berikutnya.
   audio sistem (Windows, untuk aplikasi Zoom desktop) masuk ke konsol yang sama.
   Stereo digabung jadi mono; "Berhenti berbagi" di bar browser ikut menghentikan
   rekaman. Uji Edge headless: tab pemutar rapat sintetis tertangkap dan berlabel benar.
+- **Data kegiatan & prompt untuk Claude** (3 Desember 2026): jenis Rapat/Acara,
+  tanggal, tempat, penyelenggara, pimpinan rapat, notulis, agenda; peserta ditulis
+  `Nama | Jabatan | Bagian acara` (jabatan tampil di channel). Setelah transkripsi,
+  panel "Dokumen untuk Claude": centang output (default per jenis), lengkapi
+  jabatan, catatan, lalu "Salin prompt" (juga disimpan sebagai `prompt-claude.md`).
+  Prompt memuat aturan ketelitian sendiri agar tetap aman walau skill belum terpasang.
 
 ## Urutan kerja yang disepakati
 
@@ -92,7 +98,7 @@ Alur langkah demi langkah + contoh output untuk tiga skenario:
   (Belum dibuat; audio tab sudah mencakup kebutuhan ini dan berlaku untuk situs apa pun.)
 - Dikerjakan setelah mode impor + link YouTube selesai.
 
-### 4. Jenis kegiatan, jabatan, daftar output, dan prompt untuk Claude
+### 4. ✅ Jenis kegiatan, jabatan, daftar output, dan prompt untuk Claude
 - Di layar persiapan: **jenis kegiatan** = Rapat / Acara (+ data acara: nama,
   tempat, tanggal, penyelenggara).
 - Mode acara: setiap channel berisi **nama + jabatan** (penting untuk rilis).

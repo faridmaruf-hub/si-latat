@@ -117,10 +117,16 @@ class Session:
         participants: list[str] | None = None,
         threshold: float = 0.5,
         live: bool = True,
+        info: dict | None = None,
+        roles: dict[str, dict] | None = None,
     ):
         self.sid = sid
         self.live = live
         self.source: dict | None = None   # asal rekaman (file / YouTube) untuk mode impor
+        # Data kegiatan untuk dokumen: jenis (rapat/acara), tanggal, tempat, dll.
+        self.info: dict = dict(info or {})
+        # Jabatan & bagian acara per nama peserta: {"Bu Rina": {"jabatan": ..., "bagian": ...}}
+        self.roles: dict[str, dict] = {k: dict(v) for k, v in (roles or {}).items() if k.strip()}
         self.dir = root / sid
         self.dir.mkdir(parents=True, exist_ok=True)
         self.models = models
@@ -597,6 +603,8 @@ class Session:
             "recording": self.recording,
             "mode": "live" if self.live else "file",
             "source": self.source,
+            "info": self.info,
+            "roles": self.roles,
             "duration": round(self.now, 1),
             "participants": self.participants,
             "speakers": speakers,

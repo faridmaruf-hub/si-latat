@@ -190,3 +190,23 @@ label.inline select { display: inline-block; width: auto; margin: 0; padding: 5p
 .block-info .sep { color: var(--muted); }
 .timeline.seekable .t { cursor: pointer; text-decoration: underline dotted; }
 .timeline li.playing { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* ============================================================ data kegiatan */
+.tabs.small .tab { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; }
+.tabs.small .tab .hint { margin: 0; font-size: 12px; font-weight: 400; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+details.advanced { margin-bottom: 18px; }
+details.advanced summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+.strip .role { font-size: 10.5px; color: var(--muted); text-align: center; width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: -4px; }
+label.compact { margin-bottom: 10px; font-size: 13px; }
+label.compact input, label.compact textarea { margin-top: 4px; padding: 6px 9px; }
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-bottom: 12px; }
+.checks label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; font-size: 13px; }
+.checks input { width: auto; margin: 0; accent-color: var(--accent); }
+.person { display: grid; grid-template-columns: 110px 1fr; gap: 6px 8px; align-items: center;
+  margin-bottom: 8px; }
+.person .chip { justify-self: start; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person input { margin: 0; padding: 5px 8px; font-size: 13px; }
+.person input + input, .person .hint { grid-column: 2; margin: 0; }
+#prompt-panel .tabs { margin-bottom: 12px; }
