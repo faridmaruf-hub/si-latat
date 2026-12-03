@@ -26,6 +26,11 @@ pijakan untuk sesi pengembangan berikutnya.
   zoom, kecepatan, `Spasi`/`←`/`→`) atau langsung transkripsi. Koreksi dari
   playhead hanya memindahkan giliran yang sedang diputar. Uji: rapat sintetis
   14/14 label benar setelah 2 koreksi; video YouTube publik terunduh & tertranskripsi.
+- **Sumber "Audio tab / layar"** untuk rekam langsung (3 Desember 2026): siaran
+  live di tab browser (YouTube, Facebook, Zoom/Meet web) atau seluruh layar +
+  audio sistem (Windows, untuk aplikasi Zoom desktop) masuk ke konsol yang sama.
+  Stereo digabung jadi mono; "Berhenti berbagi" di bar browser ikut menghentikan
+  rekaman. Uji Edge headless: tab pemutar rapat sintetis tertangkap dan berlabel benar.
 
 ## Urutan kerja yang disepakati
 
@@ -78,12 +83,13 @@ Alur langkah demi langkah + contoh output untuk tiga skenario:
   - Subtitle otomatis YouTube tidak dipakai: tanpa label pembicara dan kurang
     akurat untuk bahasa Indonesia.
 
-### 3. Ikuti siaran live (tangkap audio tab)
+### 3. ✅ Ikuti siaran live (tangkap audio tab)
 - Notulis memakai konsol seperti saat rapat, tetapi sumbernya audio siaran,
   bukan mikrofon. Cara utama: browser menangkap **audio tab** ("bagikan tab +
   audio" di Chrome/Edge, `getDisplayMedia`), lalu masuk ke jalur rekam langsung
   yang sudah ada. Berlaku untuk situs apa pun (YouTube, Zoom web, Facebook Live).
 - Alternatif: `yt-dlp` membaca aliran live YouTube dan meneruskannya ke server.
+  (Belum dibuat; audio tab sudah mencakup kebutuhan ini dan berlaku untuk situs apa pun.)
 - Dikerjakan setelah mode impor + link YouTube selesai.
 
 ### 4. Jenis kegiatan, jabatan, daftar output, dan prompt untuk Claude
@@ -117,10 +123,13 @@ Alur langkah demi langkah + contoh output untuk tiga skenario:
   postingan Facebook/Instagram lewat konektor **UMBJM Socials** yang sudah ada
   di akun Claude pengguna; tayang hanya setelah disetujui pengguna.
 
-## Menunggu dari pemilik proyek
-- Contoh **notula** dan **berita acara** resmi UMBJM (kop, penomoran, susunan).
-- 1–2 contoh **rilis berita** umbjm.ac.id yang gayanya pas.
-- **Hashtag resmi** dan akun yang biasa di-tag.
+## Masukan dari pemilik proyek
+- **Notula & berita acara**: pemilik tidak punya contoh resmi dan meminta Claude
+  **merancang** template-nya (3 Desember 2026). Rancangan diajukan ke pemilik
+  untuk disetujui sebelum masuk skill.
+- **Rilis berita**: contoh gaya diambil dari rilis yang sudah terbit di website
+  umbjm.ac.id (dibaca saat mengerjakan langkah 5).
+- Masih ditunggu: **hashtag resmi** dan akun yang biasa di-tag.
 
 ## Catatan untuk panduan pengguna
 - Untuk acara dengan sound system, **ambil audio dari line-out/aux mixer FOH**

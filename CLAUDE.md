@@ -38,7 +38,9 @@ urutan kerja yang sudah disepakati, dan masukan yang ditunggu dari pemilik.
   JSON `override` (+ `t` playhead di mode impor), `undo`, `label`, `reassign`,
   `add_participant`, `stop`). Impor: `POST /api/imports`, `PUT /api/imports/{sid}/upload`
   (berkas mentah, tanpa multipart), `GET /api/imports/{sid}` (kemajuan).
-- `tukang_catat/web/`: HTML/CSS/JS tanpa build; `recorder-worklet.js` downsample ke 16 kHz.
+- `tukang_catat/web/`: HTML/CSS/JS tanpa build; `recorder-worklet.js` gabung kanal ke mono
+  + downsample ke 16 kHz. Sumber rekam langsung: mikrofon (`getUserMedia`) atau audio
+  tab/layar (`getDisplayMedia`, video langsung dihentikan).
 - `tools/simulasi/`: skrip uji dengan suara TTS Windows (lihat README di sana).
 - Data sesi: `recordings/<tanggal-jam>/` (gitignored), atau env `TUKANG_CATAT_DATA`.
 

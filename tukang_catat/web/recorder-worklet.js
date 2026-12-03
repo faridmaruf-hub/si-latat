@@ -12,8 +12,14 @@ class RecorderProcessor extends AudioWorkletProcessor {
   }
 
   process(inputs) {
-    const ch = inputs[0] && inputs[0][0];
-    if (!ch) return true;
+    const chans = inputs[0];
+    if (!chans || !chans[0]) return true;
+    // Audio tab/siaran biasanya stereo: gabungkan jadi mono.
+    let ch = chans[0];
+    if (chans.length > 1) {
+      ch = new Float32Array(chans[0].length);
+      for (const c of chans) for (let i = 0; i < ch.length; i++) ch[i] += c[i] / chans.length;
+    }
 
     const buf = new Float32Array(this.pending.length + ch.length);
     buf.set(this.pending);

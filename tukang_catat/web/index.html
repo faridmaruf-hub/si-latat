@@ -17,7 +17,7 @@
     <div id="rec-status" class="rec-status" hidden>
       <span class="dot"></span>
       <span id="timer" class="mono">00:00:00</span>
-      <div class="vu" title="Level mikrofon"><div id="vu-fill"></div></div>
+      <div class="vu" title="Level suara masuk"><div id="vu-fill"></div></div>
     </div>
     <div class="top-actions">
       <button id="btn-theme" class="btn ghost" title="Ganti tema siang / malam"></button>
@@ -31,6 +31,17 @@
     <div class="tabs" role="tablist">
       <button id="tab-live" class="tab active" role="tab">● Rekam langsung</button>
       <button id="tab-file" class="tab" role="tab">⇪ Dari rekaman / YouTube</button>
+    </div>
+    <div id="live-source">
+      <span class="field-label">Sumber suara</span>
+      <div class="choice">
+        <label><input type="radio" name="src" value="mic" checked> Mikrofon
+          <span class="hint">rapat di ruangan, atau kabel dari mixer FOH</span></label>
+        <label><input type="radio" name="src" value="tab"> Audio tab / layar
+          <span class="hint">siaran live (YouTube, Facebook), Zoom/Meet di browser. Browser akan
+            menanyakan tab mana: centang <b>"Bagikan audio tab"</b>. Untuk aplikasi Zoom desktop pilih
+            "Seluruh layar" + "Bagikan audio sistem" (khusus Windows).</span></label>
+      </div>
     </div>
     <div id="import-source" hidden>
       <label>Berkas rekaman <span class="hint">(mp3, m4a, wav, mp4, dll. Dari HP, perekam, atau video)</span>

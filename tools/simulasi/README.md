@@ -17,6 +17,7 @@ sementara (mis. folder scratchpad), bukan di dalam repo.
 | `bench_transkripsi.py PROYEK WAV model...` | Ukur waktu proses live & transkripsi per model |
 | `uji_e2e_websocket.py WAV model` | Uji server lewat WebSocket seperti browser (server di port 8765) |
 | `uji_impor_edge.mjs EDGE_EXE BERKAS OUTDIR` | Mode impor di Edge headless: pilih berkas, analisis, jawab "Siapa ini?", klik blok di jalur pembicara, tekan channel dari playhead, cetak garis waktu + screenshot. Server di port **8766** |
+| `uji_tab_edge.mjs EDGE_EXE WAV OUTDIR` | Sumber "Audio tab / layar": satu tab memutar WAV (pura-pura siaran), Tukang Catat menangkap audionya (`--auto-select-tab-capture-source-by-title`), tekan channel, cetak garis waktu. Server di port **8766** |
 | `uji_browser_edge.mjs EDGE_EXE WAV OUTDIR` | Jalankan UI di Edge headless dengan mikrofon palsu (file WAV), tekan tombol konsol, ambil screenshot. Server harus di port **8766** |
 
 Catatan:

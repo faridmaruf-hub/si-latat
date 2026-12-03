@@ -132,6 +132,8 @@ def render_markdown(session: dict, turns: list[dict], model: str, duration: floa
     elif src.get("type") == "file":
         lines.append(f"- Sumber: berkas `{src.get('name', '-')}`")
     else:
+        if src.get("type") == "tab":
+            lines.append("- Sumber: audio siaran / tab browser (direkam langsung)")
         lines.append(f"- Tanggal: {session.get('started_at', '-').replace('T', ' ')}")
     lines += [
         f"- Durasi: {fmt_time(duration)}",

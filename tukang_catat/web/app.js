@@ -57,6 +57,7 @@ function setSource(file) {
   $("tab-live").classList.toggle("active", !file);
   $("tab-file").classList.toggle("active", file);
   $("import-source").hidden = !file;
+  $("live-source").hidden = file;
   $("title-hint").hidden = !file;
   $("btn-start").hidden = file;
   $("btn-import").hidden = !file;
@@ -136,7 +137,8 @@ $("btn-start").addEventListener("click", async () => {
     const res = await fetch("/api/sessions", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: $("in-title").value, participants: st.participants,
-                             threshold: Number($("in-threshold").value) }),
+                             threshold: Number($("in-threshold").value),
+                             source: liveSource() === "tab" ? { type: "tab" } : null }),
     });
     if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
     st.sid = (await res.json()).sid;
@@ -154,8 +156,14 @@ $("btn-start").addEventListener("click", async () => {
   }
 });
 
+const liveSource = () => document.querySelector('input[name="src"]:checked').value;
+$("btn-start").textContent = "● Mulai Rekam";
+document.querySelectorAll('input[name="src"]').forEach((r) => r.addEventListener("change", () => {
+  $("btn-start").textContent = liveSource() === "tab" ? "● Pilih tab & mulai rekam" : "● Mulai Rekam";
+}));
+
 async function startAudio() {
-  st.stream = await navigator.mediaDevices.getUserMedia({
+  st.stream = liveSource() === "tab" ? await captureTab() : await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true },
   });
   st.ctx = new AudioContext();
@@ -168,6 +176,40 @@ async function startAudio() {
     pushSamples(data.samples);
   };
   src.connect(node);
+}
+
+async function captureTab() {
+  // Tangkap audio tab / layar. Browser mewajibkan video ikut diminta; videonya
+  // langsung dihentikan karena hanya suaranya yang dipakai.
+  if (!navigator.mediaDevices.getDisplayMedia)
+    throw new Error("Browser ini tidak bisa menangkap audio tab. Pakai Chrome atau Edge versi terbaru.");
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      // Suara siaran apa adanya: tanpa peredam derau / penguat otomatis.
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false,
+               suppressLocalAudioPlayback: false },
+      systemAudio: "include", selfBrowserSurface: "exclude", surfaceSwitching: "include",
+      preferCurrentTab: false,
+    });
+  } catch (err) {
+    if (err.name === "NotAllowedError") throw new Error("Pemilihan tab dibatalkan.");
+    throw err;
+  }
+  if (!stream.getAudioTracks().length) {
+    stream.getTracks().forEach((t) => t.stop());
+    throw new Error('Tab yang dipilih tidak membagikan suara. Ulangi dan centang "Bagikan audio tab" ' +
+                    "(atau \"Bagikan audio sistem\" untuk seluruh layar).");
+  }
+  stream.getVideoTracks().forEach((t) => t.stop());
+  // Notulis menekan "Berhenti berbagi" di bar browser = rekaman berhenti.
+  stream.getAudioTracks()[0].addEventListener("ended", () => {
+    if (!st.recording) return;
+    $("btn-stop").click();
+    toast("Berbagi tab dihentikan, rekaman ikut berhenti. Hasilnya tetap tersimpan.");
+  });
+  return stream;
 }
 
 function pushSamples(samples) {

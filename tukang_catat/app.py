@@ -57,6 +57,7 @@ class NewSession(BaseModel):
     title: str = ""
     participants: list[str] = []
     threshold: float = 0.65
+    source: dict | None = None   # rekam langsung: None = mikrofon, {"type": "tab"} = audio tab
 
 
 def new_sid() -> str:
@@ -75,8 +76,11 @@ def clamp_threshold(v: float) -> float:
 @app.post("/api/sessions")
 def create_session(body: NewSession) -> dict:
     sid = new_sid()
-    SESSIONS[sid] = Session(sid, RECORDINGS, models(), body.title, body.participants,
-                            threshold=clamp_threshold(body.threshold))
+    sess = Session(sid, RECORDINGS, models(), body.title, body.participants,
+                   threshold=clamp_threshold(body.threshold))
+    if body.source and body.source.get("type") == "tab":
+        sess.source = {"type": "tab"}
+    SESSIONS[sid] = sess
     return {"sid": sid}
 
 
