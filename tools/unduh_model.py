@@ -5,6 +5,7 @@ Model Whisper TIDAK diunduh di sini; faster-whisper mengunduhnya otomatis
 saat transkripsi pertama kali dijalankan.
 """
 
+import os
 import sys
 import urllib.request
 from pathlib import Path
@@ -20,7 +21,8 @@ MODELS = {
     ),
 }
 
-MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
+MODELS_DIR = Path(os.environ.get("TUKANG_CATAT_MODELS",
+                                 Path(__file__).resolve().parent.parent / "models"))
 
 
 def download(name, url):
@@ -36,7 +38,7 @@ def download(name, url):
 
 
 def main():
-    MODELS_DIR.mkdir(exist_ok=True)
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
     print(f"Folder model: {MODELS_DIR}")
     try:
         for name, url in MODELS.items():

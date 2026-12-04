@@ -5,8 +5,12 @@ angka, kutipan). Jangan menambah klaim baru. Kutipan tetap kata demi kata.
 
 ## Tagar & akun
 
-- Selalu sertakan **#UMBJM**. (Belum ada tagar kampanye resmi lain; jika nanti
-  ditetapkan, tambahkan di sini.)
+- Selalu sertakan **#UMBJM**.
+- Kegiatan bertema **dampak** (KKN, pengabdian masyarakat, kerja sama dengan desa,
+  sekolah, atau mitra, kegiatan sosial, riset terapan yang dirasakan masyarakat)
+  wajib memakai **#UMBJMBerdampak**, ditaruh paling depan di baris tagar. Ini aturan
+  tim Humas UMBJM (sama dengan skill umbjm-socials). Bila ragu apakah temanya
+  dampak, tetap pakai dan sebutkan di daftar periksa.
 - Tambahkan 2–5 tagar topik sesuai isi, PascalCase tanpa spasi, mis.
   #WisudaUMBJM, #KampusBerdampak, #BudayaMutu, #KKNUMBJM.
 - Jangan menandai (@) akun orang/lembaga kecuali namanya ada di prompt; sarankan

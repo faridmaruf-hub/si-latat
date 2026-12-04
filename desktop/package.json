@@ -1,0 +1,16 @@
+{
+  "name": "tukang-catat-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pembungkus desktop (Tauri) untuk Tukang Catat",
+  "scripts": {
+    "siapkan": "node scripts/siapkan-sumber.mjs",
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:portable": "node scripts/build-portable.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.11.4"
+  }
+}

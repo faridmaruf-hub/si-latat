@@ -126,7 +126,13 @@ dalam tabel, D Penutup, tanda tangan pimpinan + notulis); rilis mengikuti pola
 4 artikel terbaru umbjm.ac.id; aturan media sosial; ringkasan sambutan.
 Rancangan notula disetujui pemilik. Templat Word berkop disalin ke `assets/`
 (pribadi, tidak di-commit) dan diisi oleh `scripts/buat_docx.py`.
-Belum: uji di claude.ai dengan transkrip nyata.
+Uji pertama di claude.ai (4 Desember 2026, video YouTube Sosialisasi KKN, 1 jam 3 menit):
+ketujuh draf jadi, notula & berita acara keluar sebagai `.docx` berkop, `[cek]` dan
+daftar periksa tertib. Perbaikan dari uji itu: tanda tangan sempat tertinggal sendirian
+di halaman akhir (sekarang paragraf penutup diikat ke tanda tangan), dan tagar
+#UMBJMBerdampak untuk kegiatan bertema dampak ditambahkan.
+Skill **umbjm-socials** (milik tim Humas) hanya berisi cara memakai connector Meta, tanpa
+templat; posting bergambar dan Planner harus dari Claude Code/Desktop + Claude in Chrome.
 
 - Berisi bagian yang *tetap*: template notula & berita acara resmi UMBJM,
   gaya rilis berita website, aturan panjang tiap media sosial, hashtag resmi,
@@ -138,14 +144,22 @@ Belum: uji di claude.ai dengan transkrip nyata.
   postingan Facebook/Instagram lewat konektor **UMBJM Socials** yang sudah ada
   di akun Claude pengguna; tayang hanya setelah disetujui pengguna.
 
+### 6. 🟡 Aplikasi desktop Windows (Tauri): installer EXE, MSI, portable
+Dibuat 3 Desember 2026 di `desktop/` (lihat `docs/APLIKASI-DESKTOP.md`). Layar pembuka
+memeriksa komponen (Python 3.12, pustaka, model suara, ruang disk), memberi peringatan
+dan tombol **Pasang sekarang** (uv dibundel), lalu menyalakan server di port 8770.
+Teruji: pemasangan bersih ±35 dtk di komputer pengembang, server ikut mati saat
+aplikasi dimatikan paksa. Belum: uji pemilik di jendela aplikasi (izin mikrofon WebView2,
+audio tab/layar lewat getDisplayMedia, unduhan berkas), uji di komputer lain.
+
 ## Masukan dari pemilik proyek
 - **Notula & berita acara**: pemilik tidak punya contoh resmi dan meminta Claude
   **merancang** template-nya (3 Desember 2026). Rancangan diajukan ke pemilik
   untuk disetujui sebelum masuk skill.
 - **Rilis berita**: contoh gaya diambil dari rilis yang sudah terbit di website
   umbjm.ac.id (dibaca saat mengerjakan langkah 5).
-- **Tagar**: belum ada tagar kampanye resmi; skill memakai #UMBJM + tagar topik.
-  Bisa ditambahkan di `skill/tukang-catat/references/media-sosial.md` kapan saja.
+- **Tagar**: #UMBJM selalu; #UMBJMBerdampak untuk kegiatan bertema dampak (aturan tim
+  Humas, disetujui 4 Desember 2026); ditambah tagar topik.
 
 ## Catatan untuk panduan pengguna
 - Untuk acara dengan sound system, **ambil audio dari line-out/aux mixer FOH**
@@ -160,6 +174,10 @@ Belum: uji di claude.ai dengan transkrip nyata.
   untuk mode impor, transkripsi seluruh audio (Whisper dengan VAD-nya sendiri)
   lalu kata-kata dibagikan ke pembicara berdasarkan waktu; kata di luar potongan
   diberi label pembicara terdekat atau `?`. Perlu diuji dengan rekaman HP nyata.
+- **Satu orang terpecah ke beberapa label pembicara** (uji video YouTube Sosialisasi
+  KKN): sambutan Ketua Pelaksana tersebar ke Pembicara 2–5, sedangkan pembawa acara
+  dan pemateri teknis tergabung di Pembicara 9. Perlu diselidiki dengan rekaman itu
+  (ambang mirip/gabung untuk audio siaran, normalisasi jalur).
 - Sesi hanya tersimpan di memori server: jika server ditutup, sesi impor tidak
   bisa dibuka lagi dari aplikasi (berkasnya tetap ada di `recordings/`).
 

@@ -18,7 +18,8 @@ def main() -> None:
     if not (SKILL / "SKILL.md").exists():
         raise SystemExit(f"SKILL.md tidak ditemukan di {SKILL}")
     OUT.parent.mkdir(exist_ok=True)
-    files = sorted(p for p in SKILL.rglob("*") if p.is_file() and not p.name.startswith("~$"))
+    files = sorted(p for p in SKILL.rglob("*") if p.is_file() and not p.name.startswith("~$")
+                   and "__pycache__" not in p.parts and p.suffix != ".pyc")
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
         for p in files:
             z.write(p, Path("tukang-catat") / p.relative_to(SKILL))

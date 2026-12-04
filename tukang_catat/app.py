@@ -24,6 +24,8 @@ from .transcribe import OUTPUT_JSON, OUTPUT_MD, transcribe_session
 ROOT = Path(__file__).resolve().parent.parent
 WEB = Path(__file__).resolve().parent / "web"
 RECORDINGS = Path(os.environ.get("TUKANG_CATAT_DATA", ROOT / "recordings"))
+# Aplikasi desktop menaruh model di folder pengguna (folder instalasi bisa hanya-baca).
+MODELS_DIR = Path(os.environ.get("TUKANG_CATAT_MODELS", ROOT / "models"))
 DOWNLOADABLE = {OUTPUT_MD, OUTPUT_JSON, OUTPUT_PROMPT, "audio.wav", "session.json"}
 
 app = FastAPI(title="Tukang Catat")
@@ -38,7 +40,7 @@ IMPORTS: dict[str, dict] = {}
 def models() -> Models:
     global _models
     if _models is None:
-        _models = Models(ROOT / "models")
+        _models = Models(MODELS_DIR)
     return _models
 
 

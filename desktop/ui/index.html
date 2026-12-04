@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="id" data-theme="malam">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tukang Catat</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="kartu">
+  <header>
+    <img src="ikon.png" alt="" width="56" height="56">
+    <div>
+      <h1>Tukang Catat</h1>
+      <p class="sub">Pencatat notula rapat: gratis, offline, privat. <span id="versi" class="redup"></span></p>
+    </div>
+  </header>
+
+  <!-- memeriksa / menyalakan -->
+  <section id="v-tunggu" class="tengah">
+    <div class="putar"></div>
+    <p id="tunggu-teks">Memeriksa komponen…</p>
+  </section>
+
+  <!-- server berhenti mendadak -->
+  <section id="v-berhenti" hidden>
+    <div class="peringatan bahaya">
+      <b>Mesin Tukang Catat berhenti tiba-tiba.</b>
+      Rekaman yang sudah tersimpan tetap aman di folder rekaman.
+    </div>
+    <pre id="berhenti-log" class="log"></pre>
+    <div class="aksi"><button id="btn-nyalakan" class="utama">Nyalakan lagi</button></div>
+  </section>
+
+  <!-- daftar komponen -->
+  <section id="v-komponen" hidden>
+    <div id="peringatan" class="peringatan">
+      <b>⚠ Beberapa komponen belum terpasang.</b>
+      Tukang Catat memerlukannya untuk merekam, membedakan pembicara, dan membuat transkrip.
+      Pemasangan hanya sekali, membutuhkan internet (±450 MB unduhan) dan beberapa menit.
+      Setelah itu aplikasi bekerja tanpa internet.
+    </div>
+    <div id="peringatan-disk" class="peringatan bahaya" hidden></div>
+    <div id="peringatan-uv" class="peringatan bahaya" hidden>
+      Pemasang <code>uv</code> tidak ditemukan di dalam aplikasi. Unduh ulang Tukang Catat,
+      atau pasang uv secara manual dari <a href="https://docs.astral.sh/uv/" target="_blank">docs.astral.sh/uv</a>.
+    </div>
+
+    <ul id="daftar" class="daftar"></ul>
+
+    <div id="kemajuan" hidden>
+      <div class="langkah"><span id="langkah-judul">Menyiapkan…</span><span id="langkah-ke" class="redup"></span></div>
+      <div class="bar"><div id="bar-isi"></div></div>
+      <pre id="log" class="log"></pre>
+    </div>
+
+    <div id="hasil" class="peringatan" hidden></div>
+
+    <div class="aksi">
+      <button id="btn-pasang" class="utama">Pasang sekarang</button>
+      <button id="btn-cek" class="hantu">Periksa ulang</button>
+    </div>
+
+    <details>
+      <summary>Pasang manual (lewat Command Prompt)</summary>
+      <p class="redup">Jika pemasangan otomatis gagal (mis. diblokir antivirus atau proxy kantor),
+        jalankan perintah ini satu per satu, lalu klik <b>Periksa ulang</b>.</p>
+      <pre id="manual" class="log"></pre>
+      <button id="btn-salin" class="hantu kecil">Salin perintah</button>
+    </details>
+  </section>
+
+  <footer>
+    <span>Rekaman & transkrip: <a href="#" id="f-rekaman" class="jalur"></a></span>
+    <span>Komponen & log: <a href="#" id="f-data" class="jalur"></a></span>
+  </footer>
+</main>
+<script src="setup.js"></script>
+</body>
+</html>

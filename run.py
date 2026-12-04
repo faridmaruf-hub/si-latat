@@ -4,6 +4,7 @@ Membuka server lokal di http://127.0.0.1:8765 dan membuka browser otomatis.
 """
 
 import argparse
+import os
 import subprocess
 import sys
 import threading
@@ -19,7 +20,7 @@ def main() -> None:
     ap.add_argument("--no-browser", action="store_true", help="jangan buka browser otomatis")
     args = ap.parse_args()
 
-    models = ROOT / "models"
+    models = Path(os.environ.get("TUKANG_CATAT_MODELS", ROOT / "models"))
     if not (models / "silero_vad.onnx").exists() or not (models / "speaker_embedding.onnx").exists():
         print("Model belum ada, mengunduh dulu...")
         subprocess.run([sys.executable, str(ROOT / "tools" / "unduh_model.py")], check=True)

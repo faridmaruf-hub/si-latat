@@ -117,14 +117,15 @@ def signer_block(s: dict, place_date: str | None) -> str:
 def render(block: dict) -> str:
     t = block.get("type")
     text = block.get("text", "")
+    keep = block.get("keep", False)
     if t == "title":
         return para(runs(text, bold=True, underline=True), jc="center")
     if t == "center":
-        return para(runs(text, bold=block.get("bold", False)), jc="center")
+        return para(runs(text, bold=block.get("bold", False)), jc="center", keep=keep)
     if t == "paragraph":
-        return para(runs(text, italic=block.get("italic", False)), after=block.get("after", 0))
+        return para(runs(text, italic=block.get("italic", False)), after=block.get("after", 0), keep=keep)
     if t == "blank":
-        return blank()
+        return para("", keep=keep)
     if t == "heading":
         return para(runs(text, bold=True), keep=True)
     if t == "item":
@@ -149,10 +150,13 @@ def render(block: dict) -> str:
         if len(signers) == 1:
             s = signers[0]
             parts = ([pd] if pd else []) + [s.get("title", "")]
-            out = [para(runs(x), jc="center", left=SIGN_LEFT) for x in parts]
-            out += [para("", left=SIGN_LEFT)] * 3
-            out.append(para(runs(s.get("name", ""), bold=True, underline=True), jc="center", left=SIGN_LEFT))
-            if s.get("id"):
+            has_id = bool(s.get("id"))
+            # Semua baris tanda tangan diikat (keepNext) agar tidak terbelah halaman.
+            out = [para(runs(x), jc="center", left=SIGN_LEFT, keep=True) for x in parts]
+            out += [para("", left=SIGN_LEFT, keep=True)] * 3
+            out.append(para(runs(s.get("name", ""), bold=True, underline=True), jc="center",
+                            left=SIGN_LEFT, keep=has_id))
+            if has_id:
                 out.append(para(runs(s["id"]), jc="center", left=SIGN_LEFT))
             return "".join(out)
         # dua penanda tangan: tempat/tanggal di atas kolom kanan
@@ -174,7 +178,18 @@ def build(spec: dict, base: Path) -> Path:
     doc = files["word/document.xml"].decode("utf-8")
     a = doc.index("<w:body>") + len("<w:body>")
     b = doc.rindex("<w:sectPr")
-    body = "".join(render(bl) for bl in spec["blocks"])
+    blocks = [dict(bl) for bl in spec["blocks"]]
+    # Paragraf penutup (dan baris kosong) tepat sebelum tanda tangan ikut pindah halaman
+    # bersama tanda tangan, supaya tanda tangan tidak tertinggal sendirian di halaman akhir.
+    for i, bl in enumerate(blocks):
+        if bl.get("type") != "signature":
+            continue
+        j, n_par = i - 1, 0
+        while j >= 0 and blocks[j].get("type") in ("blank", "paragraph", "center") and n_par < 1:
+            blocks[j]["keep"] = True
+            n_par += blocks[j]["type"] != "blank"
+            j -= 1
+    body = "".join(render(bl) for bl in blocks)
     files["word/document.xml"] = (doc[:a] + body + doc[b:]).encode("utf-8")
     out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

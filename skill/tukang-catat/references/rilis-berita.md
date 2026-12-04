@@ -69,5 +69,6 @@ Tag: #… #… #…
   untuk kunjungan/asesmen, ucapan terima kasih lalu harapan.
 - Panjang **400–700 kata**, 8–15 paragraf pendek (2–4 kalimat).
 - Baris `Tag:` berisi 5–10 tagar topik dalam PascalCase (mis. #KampusBerdampak,
-  #BudayaMutu, #KIPKuliah) ditambah tagar resmi (lihat `media-sosial.md`).
+  #BudayaMutu, #KIPKuliah) ditambah tagar resmi #UMBJM, dan #UMBJMBerdampak untuk
+  kegiatan bertema dampak (lihat `media-sosial.md`).
 - Jangan menulis byline penulis; diisi humas saat mengunggah.

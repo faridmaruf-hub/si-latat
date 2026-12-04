@@ -46,6 +46,10 @@ urutan kerja yang sudah disepakati, dan masukan yang ditunggu dari pemilik.
 - `skill/tukang-catat/`: skill Claude (SKILL.md + `references/` per jenis dokumen).
   Kemas dengan `tools/buat_skill_zip.py` → `dist/tukang-catat.zip`; cara pasang di
   `docs/PASANG-SKILL.md`. `assets/` (templat Word berkop) pribadi, tidak di-commit.
+- `desktop/`: aplikasi Windows (Tauri): layar pembuka memeriksa & memasang komponen
+  (Python 3.12 + pustaka lewat `uv` yang dibundel, model suara) ke `%LOCALAPPDATA%\Tukang Catat`,
+  lalu menyalakan `run.py` di port 8770 (`TUKANG_CATAT_MODELS`, `TUKANG_CATAT_DATA` =
+  Dokumen\Tukang Catat). Build NSIS/MSI/portable: lihat `docs/APLIKASI-DESKTOP.md`.
 - `tools/simulasi/`: skrip uji dengan suara TTS Windows (lihat README di sana).
 - Data sesi: `recordings/<tanggal-jam>/` (gitignored), atau env `TUKANG_CATAT_DATA`.
 
@@ -83,5 +87,8 @@ node --check tukang_catat/web/app.js
 - VAD (Silero, ambang 0.5) melewatkan ucapan di audio yang sangat bising (uji video
   YouTube luar ruangan: 2,6 dari 19 dtk tertangkap). Transkripsi hanya mencakup
   potongan VAD, jadi ucapan yang terlewat hilang dari transkrip. Belum diperbaiki.
+- Build Tauri di folder ber-tanda petik (`FARID MA'RUF`): `rc.exe` gagal membaca ikon
+  (`RC2135 ... MA\'RUF`); `desktop/src-tauri/build.rs` menyalin ikon ke TEMP. `subst`
+  tidak menolong (tauri-build meng-canonicalize jalur).
 - Pengguna sering menjalankan aplikasinya sendiri di port 8765: jangan matikan
   prosesnya; ingatkan untuk menutup & membuka ulang setelah pembaruan.

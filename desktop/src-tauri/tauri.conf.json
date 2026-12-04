@@ -1,0 +1,39 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Tukang Catat",
+  "mainBinaryName": "Tukang Catat",
+  "version": "0.1.0",
+  "identifier": "com.faridmaruf.tukangcatat",
+  "build": {
+    "frontendDist": "../ui",
+    "beforeDevCommand": "node scripts/siapkan-sumber.mjs",
+    "beforeBuildCommand": "node scripts/siapkan-sumber.mjs"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "publisher": "Tukang Catat",
+    "copyright": "Lisensi MIT",
+    "shortDescription": "Pencatat notula rapat: gratis, offline, privat",
+    "longDescription": "Rekam rapat atau acara, kenali pembicara, transkripsi dengan Whisper di komputer sendiri, lalu siapkan prompt untuk Claude.",
+    "resources": ["resources/"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": { "languages": ["English"] },
+      "wix": { "language": "en-US" }
+    }
+  }
+}
