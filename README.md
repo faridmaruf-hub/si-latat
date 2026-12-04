@@ -1,6 +1,6 @@
 # Si Latat
 
-**Si Latat** (Sistem Penyusun Laporan, Pencatat, dan Penulis Surat), dahulu bernama *Tukang Catat*: aplikasi pencatat notula rapat yang cerdas, gratis, dan berjalan **offline di komputer sendiri**. Nama ini untuk penggunaan pribadi dan internal; nama paket kode dan repo tetap `tukang-catat`, skill Claude bernama `si-latat`.
+**Si Latat** (Sistem Penyusun Laporan, Pencatat, dan Penulis Surat), dahulu bernama *Tukang Catat*: aplikasi pencatat notula rapat yang cerdas, gratis, dan berjalan **offline di komputer sendiri**. Nama ini untuk penggunaan pribadi dan internal; repo dan skill Claude bernama `si-latat`; nama paket kode tetap `tukang_catat`.
 
 Dibuat oleh **Farid Ma'ruf** · [faridmaruf.com](https://faridmaruf.com) · [github.com/faridmaruf-hub](https://github.com/faridmaruf-hub)
 

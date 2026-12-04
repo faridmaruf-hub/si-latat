@@ -1,14 +1,14 @@
 # CLAUDE.md: Si Latat (dahulu Tukang Catat)
 
 Aplikasi pencatat notula rapat/acara: gratis, offline, lintas platform. Repo
-publik: https://github.com/faridmaruf-hub/tukang-catat (lisensi MIT).
+publik: https://github.com/faridmaruf-hub/si-latat (lisensi MIT).
 
 **Mulai sesi baru dengan membaca `docs/RENCANA-LANJUTAN.md`**: berisi status,
 urutan kerja yang sudah disepakati, dan masukan yang ditunggu dari pemilik.
 
 Nama aplikasi (tampilan, installer, jendela): **Si Latat** (Sistem Penyusun Laporan,
 Pencatat, dan Penulis Surat), ditetapkan pemilik 4 Desember 2026, untuk penggunaan pribadi
-& internal. Nama teknis tetap: paket `tukang_catat`, repo `tukang-catat`, env
+& internal. Repo: `si-latat` (diganti 4 Desember 2026). Nama teknis tetap: paket `tukang_catat`, env
 `TUKANG_CATAT_*`. Skill Claude juga berganti nama: `skill/si-latat/` (name: si-latat).
 Kredit pembuat (wajib tampil di aplikasi): Farid Ma'ruf | faridmaruf.com |
 https://github.com/faridmaruf-hub (kaki halaman web, layar pembuka desktop, metadata installer).
