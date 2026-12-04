@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tukang Catat</title>
+  <title>Si Latat</title>
   <script>
     // Terapkan tema sebelum halaman digambar, supaya tidak "berkedip".
     document.documentElement.dataset.theme = localStorage.getItem("tema") ||
@@ -13,7 +13,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">Tukang Catat</div>
+    <div class="brand" title="Sistem Penyusun Laporan, Pencatat, dan Penulis Surat">Si Latat <span class="brand-sub">Sistem Penyusun Laporan, Pencatat, dan Penulis Surat</span></div>
     <div id="rec-status" class="rec-status" hidden>
       <span class="dot"></span>
       <span id="timer" class="mono">00:00:00</span>
@@ -196,6 +196,13 @@
       </aside>
     </div>
   </main>
+
+  <footer class="kredit">
+    <b>Si Latat</b> · Sistem Penyusun Laporan, Pencatat, dan Penulis Surat ·
+    dibuat oleh Farid Ma'ruf ·
+    <a href="https://faridmaruf.com" target="_blank" rel="noopener">faridmaruf.com</a> ·
+    <a href="https://github.com/faridmaruf-hub" target="_blank" rel="noopener">GitHub</a>
+  </footer>
 
   <datalist id="names"></datalist>
   <script src="/static/app.js"></script>

@@ -1,10 +1,17 @@
-# CLAUDE.md: Tukang Catat
+# CLAUDE.md: Si Latat (dahulu Tukang Catat)
 
 Aplikasi pencatat notula rapat/acara: gratis, offline, lintas platform. Repo
 publik: https://github.com/faridmaruf-hub/tukang-catat (lisensi MIT).
 
 **Mulai sesi baru dengan membaca `docs/RENCANA-LANJUTAN.md`**: berisi status,
 urutan kerja yang sudah disepakati, dan masukan yang ditunggu dari pemilik.
+
+Nama aplikasi (tampilan, installer, jendela): **Si Latat** (Sistem Penyusun Laporan,
+Pencatat, dan Penulis Surat), ditetapkan pemilik 4 Desember 2026, untuk penggunaan pribadi
+& internal. Nama teknis tetap: paket `tukang_catat`, repo `tukang-catat`, env
+`TUKANG_CATAT_*`. Skill Claude juga berganti nama: `skill/si-latat/` (name: si-latat).
+Kredit pembuat (wajib tampil di aplikasi): Farid Ma'ruf | faridmaruf.com |
+https://github.com/faridmaruf-hub (kaki halaman web, layar pembuka desktop, metadata installer).
 
 ## Prinsip yang disepakati (jangan dilanggar tanpa bertanya)
 - **Gratis & privat**: tanpa API berbayar, tanpa hosting cloud; audio tidak
@@ -21,7 +28,7 @@ urutan kerja yang sudah disepakati, dan masukan yang ditunggu dari pemilik.
   `docs/KEBUTUHAN-HARDWARE.md`, `tools/cek_hardware.py`).
 
 ## Struktur
-- `run.py`: jalankan server (port 8765) + buka browser. `Jalankan Tukang Catat.bat`
+- `run.py`: jalankan server (port 8765) + buka browser. `Jalankan Si Latat.bat`
   untuk Windows (klik dua kali; memasang venv saat pertama kali).
 - `tukang_catat/session.py`: inti sesi: VAD (sherpa-onnx Silero), sidik suara
   (WeSpeaker ResNet34), `AudioRing` 60 dtk, override + mundur (`find_change_point`),
@@ -43,13 +50,13 @@ urutan kerja yang sudah disepakati, dan masukan yang ditunggu dari pemilik.
 - `tukang_catat/web/`: HTML/CSS/JS tanpa build; `recorder-worklet.js` gabung kanal ke mono
   + downsample ke 16 kHz. Sumber rekam langsung: mikrofon (`getUserMedia`) atau audio
   tab/layar (`getDisplayMedia`, video langsung dihentikan).
-- `skill/tukang-catat/`: skill Claude (SKILL.md + `references/` per jenis dokumen).
-  Kemas dengan `tools/buat_skill_zip.py` → `dist/tukang-catat.zip`; cara pasang di
+- `skill/si-latat/`: skill Claude (SKILL.md + `references/` per jenis dokumen).
+  Kemas dengan `tools/buat_skill_zip.py` → `dist/si-latat.zip`; cara pasang di
   `docs/PASANG-SKILL.md`. `assets/` (templat Word berkop) pribadi, tidak di-commit.
 - `desktop/`: aplikasi Windows (Tauri): layar pembuka memeriksa & memasang komponen
-  (Python 3.12 + pustaka lewat `uv` yang dibundel, model suara) ke `%LOCALAPPDATA%\Tukang Catat`,
+  (Python 3.12 + pustaka lewat `uv` yang dibundel, model suara) ke `%LOCALAPPDATA%\Si Latat`,
   lalu menyalakan `run.py` di port 8770 (`TUKANG_CATAT_MODELS`, `TUKANG_CATAT_DATA` =
-  Dokumen\Tukang Catat). Build NSIS/MSI/portable: lihat `docs/APLIKASI-DESKTOP.md`.
+  Dokumen\Si Latat). Build NSIS/MSI/portable: lihat `docs/APLIKASI-DESKTOP.md`.
 - `tools/simulasi/`: skrip uji dengan suara TTS Windows (lihat README di sana).
 - Data sesi: `recordings/<tanggal-jam>/` (gitignored), atau env `TUKANG_CATAT_DATA`.
 

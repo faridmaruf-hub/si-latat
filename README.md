@@ -1,8 +1,10 @@
-# Tukang Catat
+# Si Latat
 
-Aplikasi pencatat notula rapat yang cerdas, gratis, dan berjalan **offline di komputer sendiri**.
+**Si Latat** (Sistem Penyusun Laporan, Pencatat, dan Penulis Surat), dahulu bernama *Tukang Catat*: aplikasi pencatat notula rapat yang cerdas, gratis, dan berjalan **offline di komputer sendiri**. Nama ini untuk penggunaan pribadi dan internal; nama paket kode dan repo tetap `tukang-catat`, skill Claude bernama `si-latat`.
 
-Tukang Catat merekam rapat, mengenali **siapa yang sedang berbicara** dengan bantuan pencatat notula (manusia), lalu menghasilkan **transkrip berlabel pembicara**. Transkrip ini kemudian diolah menjadi notula rapat yang rapi menggunakan Claude dan *skill* khusus "Penulis Notula".
+Dibuat oleh **Farid Ma'ruf** · [faridmaruf.com](https://faridmaruf.com) · [github.com/faridmaruf-hub](https://github.com/faridmaruf-hub)
+
+Si Latat merekam rapat, mengenali **siapa yang sedang berbicara** dengan bantuan pencatat notula (manusia), lalu menghasilkan **transkrip berlabel pembicara**. Transkrip ini kemudian diolah menjadi notula rapat yang rapi menggunakan Claude dan *skill* khusus "Si Latat".
 
 > Status: **prototipe v0.1**. Perekaman, pengenalan pembicara, dan transkripsi sudah berjalan. Skill "Penulis Notula" untuk Claude menyusul.
 
@@ -59,7 +61,7 @@ Model Whisper (ratusan MB sampai ~3 GB) diunduh otomatis saat transkripsi pertam
 
 ## Pemakaian
 
-**Windows:** klik dua kali **`Jalankan Tukang Catat.bat`** di folder proyek. Saat pertama kali, file ini juga memasang semua kebutuhan.
+**Windows:** klik dua kali **`Jalankan Si Latat.bat`** di folder proyek. Saat pertama kali, file ini juga memasang semua kebutuhan.
 
 Atau lewat terminal, dari dalam folder proyek:
 

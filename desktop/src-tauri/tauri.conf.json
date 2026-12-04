@@ -1,9 +1,9 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Tukang Catat",
-  "mainBinaryName": "Tukang Catat",
+  "productName": "Si Latat",
+  "mainBinaryName": "Si Latat",
   "version": "0.1.0",
-  "identifier": "com.faridmaruf.tukangcatat",
+  "identifier": "com.faridmaruf.silatat",
   "build": {
     "frontendDist": "../ui",
     "beforeDevCommand": "node scripts/siapkan-sumber.mjs",
@@ -18,12 +18,17 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
-    "publisher": "Tukang Catat",
-    "copyright": "Lisensi MIT",
-    "shortDescription": "Pencatat notula rapat: gratis, offline, privat",
-    "longDescription": "Rekam rapat atau acara, kenali pembicara, transkripsi dengan Whisper di komputer sendiri, lalu siapkan prompt untuk Claude.",
-    "resources": ["resources/"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
+    "publisher": "Farid Ma'ruf",
+    "copyright": "© 2026 Farid Ma'ruf (faridmaruf.com)",
+    "shortDescription": "Si Latat: Sistem Penyusun Laporan, Pencatat, dan Penulis Surat",
+    "longDescription": "Si Latat (Sistem Penyusun Laporan, Pencatat, dan Penulis Surat). Merekam rapat, membedakan pembicara, dan menyiapkan transkrip untuk notula, berita acara, dan rilis. Dibuat oleh Farid Ma'ruf, faridmaruf.com, github.com/faridmaruf-hub.",
+    "resources": [
+      "resources/"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -32,8 +37,15 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "nsis": { "languages": ["English"] },
-      "wix": { "language": "en-US" }
-    }
+      "nsis": {
+        "languages": [
+          "English"
+        ]
+      },
+      "wix": {
+        "language": "en-US"
+      }
+    },
+    "homepage": "https://faridmaruf.com"
   }
 }

@@ -36,7 +36,7 @@ function tampilkanKomponen(s) {
   disk.hidden = s.ruang_cukup;
   if (!s.ruang_cukup) {
     disk.innerHTML = `<b>Ruang disk hampir penuh.</b> Tersisa ${s.ruang_kosong_gb.toFixed(1)} GB.
-      Tukang Catat membutuhkan sekitar 3 GB (pustaka, model transkripsi, dan rekaman).`;
+      Si Latat membutuhkan sekitar 3 GB (pustaka, model transkripsi, dan rekaman).`;
   }
   $("manual").textContent = s.perintah_manual;
   $("btn-pasang").disabled = !s.uv_ada || s.sedang_memasang;
@@ -62,7 +62,7 @@ async function periksa() {
 }
 
 async function nyalakan() {
-  tunggu("Menyalakan mesin Tukang Catat… (pertama kali bisa sampai satu menit)");
+  tunggu("Menyalakan mesin Si Latat… (pertama kali bisa sampai satu menit)");
   try {
     const url = await invoke("mulai");
     location.replace(url);

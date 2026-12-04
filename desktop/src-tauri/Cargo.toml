@@ -1,7 +1,9 @@
 [package]
 name = "tukang-catat"
 version = "0.1.0"
-description = "Tukang Catat: pembungkus desktop"
+description = "Si Latat (Sistem Penyusun Laporan, Pencatat, dan Penulis Surat): pembungkus desktop"
+authors = ["Farid Ma'ruf <https://faridmaruf.com>"]
+homepage = "https://faridmaruf.com"
 edition = "2021"
 rust-version = "1.77.2"
 license = "MIT"

@@ -1,5 +1,5 @@
 @echo off
-rem Klik dua kali file ini untuk menjalankan Tukang Catat.
+rem Klik dua kali file ini untuk menjalankan Si Latat.
 cd /d "%~dp0"
 
 if not exist ".venv\Scripts\python.exe" (
@@ -20,5 +20,5 @@ exit /b
 
 :error
 echo.
-echo Gagal menyiapkan Tukang Catat. Pastikan Python 3.10+ sudah terpasang.
+echo Gagal menyiapkan Si Latat. Pastikan Python 3.10+ sudah terpasang.
 pause

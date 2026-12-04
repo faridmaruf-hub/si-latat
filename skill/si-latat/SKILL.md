@@ -1,11 +1,11 @@
 ---
-name: tukang-catat
-description: Menyusun dokumen kegiatan Universitas Muhammadiyah Banjarmasin (UMBJM) dari transkrip rapat atau acara buatan aplikasi Tukang Catat. Dipakai saat prompt menyebut "skill Tukang Catat", atau saat diminta membuat notula rapat, berita acara, ringkasan sambutan, rilis berita website umbjm.ac.id, atau unggahan Facebook / Instagram / utas X / Threads dari sebuah transkrip.
+name: si-latat
+description: Menyusun dokumen kegiatan Universitas Muhammadiyah Banjarmasin (UMBJM) dari transkrip rapat atau acara buatan aplikasi Si Latat (dahulu Tukang Catat). Dipakai saat prompt menyebut "skill Si Latat" atau "skill Tukang Catat", atau saat diminta membuat notula rapat, berita acara, ringkasan sambutan, rilis berita website umbjm.ac.id, atau unggahan Facebook / Instagram / utas X / Threads dari sebuah transkrip.
 ---
 
-# Tukang Catat
+# Si Latat
 
-Prompt dari aplikasi Tukang Catat berisi bagian yang **berubah** tiap kegiatan:
+Prompt dari aplikasi Si Latat berisi bagian yang **berubah** tiap kegiatan:
 data kegiatan, tabel pembicara + jabatan, daftar dokumen yang diminta, catatan
 notulis, dan transkrip. Skill ini berisi bagian yang **tetap**: bentuk tiap
 dokumen, gaya bahasa UMBJM, dan aturan ketelitian.

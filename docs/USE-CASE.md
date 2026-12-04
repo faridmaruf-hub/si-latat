@@ -51,7 +51,7 @@ membawa laptop dan meletakkannya di tengah meja.
 ### Alur
 
 **Sebelum rapat (±2 menit)**
-1. Klik dua kali `Jalankan Tukang Catat.bat`. Browser terbuka di layar persiapan.
+1. Klik dua kali `Jalankan Si Latat.bat`. Browser terbuka di layar persiapan.
 2. Pilih **jenis kegiatan: Rapat**.
 3. Isi judul ("Rapat Pimpinan Fakultas Desember 2026") serta tempat dan tanggal.
 4. Isi daftar peserta, satu per baris. Jabatan boleh diisi setelah tanda `|` (berguna untuk notula):
@@ -325,7 +325,7 @@ Prompt hanya membawa bagian yang **berubah** tiap kegiatan. Aturan yang **tetap*
 (template, gaya, panjang tiap media, hashtag, ketelitian) ada di skill.
 
 ```markdown
-Gunakan skill **Tukang Catat**.
+Gunakan skill **Si Latat**.
 
 ## Kegiatan
 - Jenis: Acara

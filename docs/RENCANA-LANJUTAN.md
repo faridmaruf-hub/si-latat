@@ -119,7 +119,7 @@ Alur langkah demi langkah + contoh output untuk tiga skenario:
   dicentang, transkrip) dan memanggil skill. Simpan juga sebagai berkas.
 
 ### 5. 🟡 Skill Claude "Tukang Catat" (disetujui; tinggal uji di claude.ai)
-Draf di `skill/tukang-catat/` (3 Desember 2026): berita acara mengikuti templat
+Draf di `skill/si-latat/` (dahulu `skill/tukang-catat/`) (3 Desember 2026): berita acara mengikuti templat
 resmi UMBJM (Rapat & Senat); notula dirancang baru selaras gaya surat UMBJM
 (identitas, A Pembukaan, B Pembahasan per agenda, C Keputusan & tindak lanjut
 dalam tabel, D Penutup, tanda tangan pimpinan + notulis); rilis mengikuti pola

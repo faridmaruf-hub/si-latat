@@ -1,5 +1,5 @@
 // Menyiapkan sumber daya yang ikut dibundel ke aplikasi desktop:
-//   src-tauri/resources/app/  kode Python Tukang Catat (hanya berkas yang dilacak git:
+//   src-tauri/resources/app/  kode Python Si Latat (hanya berkas yang dilacak git:
 //                             tanpa __pycache__, rekaman, model, atau .venv)
 //   src-tauri/resources/bin/  uv.exe: pemasang Python & pustaka (gratis, MIT/Apache)
 // Dijalankan otomatis sebelum `tauri build` / `tauri dev` (beforeBuildCommand).

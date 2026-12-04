@@ -163,7 +163,7 @@ def render_markdown(session: dict, turns: list[dict], model: str, duration: floa
     if session.get("participants"):
         lines.append(f"- Daftar peserta: {', '.join(session['participants'])}")
     lines += [
-        f"- Dibuat oleh: Tukang Catat (Whisper `{model}`)",
+        f"- Dibuat oleh: Si Latat (Whisper `{model}`)",
         "- Catatan: label `?` berarti pembicara tidak dapat dipastikan.",
         "",
         "---",
@@ -255,7 +255,7 @@ def transcribe_session(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Transkripsi sesi Tukang Catat")
+    ap = argparse.ArgumentParser(description="Transkripsi sesi Si Latat")
     ap.add_argument("session_dir", type=Path)
     ap.add_argument("--model", default="large-v3-turbo")
     ap.add_argument("--language", default="auto", help="kode bahasa, atau 'auto'")

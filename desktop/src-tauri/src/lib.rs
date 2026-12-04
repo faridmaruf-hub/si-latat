@@ -1,4 +1,4 @@
-//! Tukang Catat (desktop): jendela Tauri + server Python lokal.
+//! Si Latat (desktop): jendela Tauri + server Python lokal.
 //!
 //! Alur:
 //! 1. Layar pembuka (`ui/index.html`) memanggil `status`: memeriksa komponen yang
@@ -46,12 +46,12 @@ struct Lokasi {
   /// Kode Python yang dibundel (resources/app). Bisa hanya-baca (Program Files).
   sumber: PathBuf,
   uv: Option<PathBuf>,
-  /// %LOCALAPPDATA%\Tukang Catat: runtime Python, model, log.
+  /// %LOCALAPPDATA%\Si Latat: runtime Python, model, log.
   data: PathBuf,
   runtime: PathBuf,
   venv: PathBuf,
   model: PathBuf,
-  /// Dokumen\Tukang Catat: rekaman & transkrip (mudah ditemukan pengguna).
+  /// Dokumen\Si Latat: rekaman & transkrip (mudah ditemukan pengguna).
   rekaman: PathBuf,
 }
 
@@ -75,14 +75,14 @@ fn lokasi(app: &AppHandle) -> Result<Lokasi, String> {
   let uv_nama = if cfg!(windows) { "uv.exe" } else { "uv" };
   let uv_bundel = res.join("bin").join(uv_nama);
   let uv = if uv_bundel.is_file() { Some(uv_bundel) } else { cari_di_path(uv_nama) };
-  let data = app.path().local_data_dir().map_err(|e| e.to_string())?.join("Tukang Catat");
+  let data = app.path().local_data_dir().map_err(|e| e.to_string())?.join("Si Latat");
   let runtime = data.join("runtime");
   Ok(Lokasi {
     sumber: res.join("app"),
     uv,
     venv: runtime.join("venv"),
     model: data.join("models"),
-    rekaman: app.path().document_dir().map_err(|e| e.to_string())?.join("Tukang Catat"),
+    rekaman: app.path().document_dir().map_err(|e| e.to_string())?.join("Si Latat"),
     runtime,
     data,
   })
@@ -139,7 +139,7 @@ mod job {
   };
 
   /// Job Object yang mematikan semua anggotanya saat handle terakhir ditutup,
-  /// yaitu saat proses Tukang Catat berakhir (normal maupun mendadak).
+  /// yaitu saat proses Si Latat berakhir (normal maupun mendadak).
   pub struct Job(HANDLE);
   unsafe impl Send for Job {}
   unsafe impl Sync for Job {}
@@ -273,7 +273,7 @@ fn status(app: AppHandle) -> Result<Status, String> {
       id: "python",
       nama: "Python 3.12",
       ada: py_ada,
-      keterangan: "Dipasang khusus untuk Tukang Catat (±30 MB). Tidak mengubah Python lain di komputer ini.".into(),
+      keterangan: "Dipasang khusus untuk Si Latat (±30 MB). Tidak mengubah Python lain di komputer ini.".into(),
     },
     Komponen {
       id: "pustaka",
@@ -623,7 +623,7 @@ pub fn run() {
       let h1 = app.handle().clone();
       let h2 = app.handle().clone();
       WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-        .title("Tukang Catat")
+        .title("Si Latat")
         .inner_size(1280.0, 860.0)
         .min_inner_size(900.0, 600.0)
         .maximized(true)
@@ -645,7 +645,7 @@ pub fn run() {
       Ok(())
     })
     .build(tauri::generate_context!())
-    .expect("gagal menjalankan Tukang Catat")
+    .expect("gagal menjalankan Si Latat")
     .run(|app, ev| {
       if let RunEvent::Exit = ev {
         let st = app.state::<Kondisi>();

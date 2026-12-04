@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tukang Catat</title>
+<title>Si Latat</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,8 +11,9 @@
   <header>
     <img src="ikon.png" alt="" width="56" height="56">
     <div>
-      <h1>Tukang Catat</h1>
-      <p class="sub">Pencatat notula rapat: gratis, offline, privat. <span id="versi" class="redup"></span></p>
+      <h1>Si Latat</h1>
+      <p class="sub">Sistem Penyusun Laporan, Pencatat, dan Penulis Surat <span id="versi" class="redup"></span></p>
+      <p class="sub redup">Gratis, offline, privat.</p>
     </div>
   </header>
 
@@ -25,7 +26,7 @@
   <!-- server berhenti mendadak -->
   <section id="v-berhenti" hidden>
     <div class="peringatan bahaya">
-      <b>Mesin Tukang Catat berhenti tiba-tiba.</b>
+      <b>Mesin Si Latat berhenti tiba-tiba.</b>
       Rekaman yang sudah tersimpan tetap aman di folder rekaman.
     </div>
     <pre id="berhenti-log" class="log"></pre>
@@ -36,13 +37,13 @@
   <section id="v-komponen" hidden>
     <div id="peringatan" class="peringatan">
       <b>⚠ Beberapa komponen belum terpasang.</b>
-      Tukang Catat memerlukannya untuk merekam, membedakan pembicara, dan membuat transkrip.
+      Si Latat memerlukannya untuk merekam, membedakan pembicara, dan membuat transkrip.
       Pemasangan hanya sekali, membutuhkan internet (±450 MB unduhan) dan beberapa menit.
       Setelah itu aplikasi bekerja tanpa internet.
     </div>
     <div id="peringatan-disk" class="peringatan bahaya" hidden></div>
     <div id="peringatan-uv" class="peringatan bahaya" hidden>
-      Pemasang <code>uv</code> tidak ditemukan di dalam aplikasi. Unduh ulang Tukang Catat,
+      Pemasang <code>uv</code> tidak ditemukan di dalam aplikasi. Unduh ulang Si Latat,
       atau pasang uv secara manual dari <a href="https://docs.astral.sh/uv/" target="_blank">docs.astral.sh/uv</a>.
     </div>
 
@@ -73,6 +74,9 @@
   <footer>
     <span>Rekaman & transkrip: <a href="#" id="f-rekaman" class="jalur"></a></span>
     <span>Komponen & log: <a href="#" id="f-data" class="jalur"></a></span>
+    <span class="kredit">Dibuat oleh Farid Ma'ruf ·
+      <a href="https://faridmaruf.com" target="_blank" rel="noopener">faridmaruf.com</a> ·
+      <a href="https://github.com/faridmaruf-hub" target="_blank" rel="noopener">GitHub</a></span>
   </footer>
 </main>
 <script src="setup.js"></script>

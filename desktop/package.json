@@ -2,7 +2,7 @@
   "name": "tukang-catat-desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "Pembungkus desktop (Tauri) untuk Tukang Catat",
+  "description": "Pembungkus desktop (Tauri) untuk Si Latat",
   "scripts": {
     "siapkan": "node scripts/siapkan-sumber.mjs",
     "tauri": "tauri",

@@ -41,7 +41,7 @@ class TestPrompt(unittest.TestCase):
 
     def test_rapat(self):
         p = build_prompt(sesi(place="Ruang Dekanat", leader="Bu Rina"), MD, ["notula", "berita_acara"])
-        self.assertIn("skill **Tukang Catat**", p)
+        self.assertIn("skill **Si Latat**", p)
         self.assertIn("- Jenis: Rapat", p)
         self.assertIn("Hari/tanggal: Kamis, 10 Desember 2026", p)  # dari waktu rekam
         self.assertIn("| Bu Rina | Dekan |", p)

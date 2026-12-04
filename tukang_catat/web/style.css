@@ -31,6 +31,12 @@ kbd { font: 11px ui-monospace, Consolas, monospace; padding: 1px 5px; border-rad
   border-bottom: 1px solid var(--line); background: var(--panel);
   position: sticky; top: 0; z-index: 10; }
 .brand { font-weight: 750; font-size: 17px; letter-spacing: -.01em; }
+.brand-sub { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+@media (max-width: 900px) { .brand-sub { display: none; } }
+.kredit { margin: 28px auto 18px; padding: 0 24px; text-align: center; font-size: 12px;
+  color: var(--muted); line-height: 1.7; }
+.kredit a { color: var(--muted); }
+.kredit a:hover { color: var(--accent); }
 .rec-status { display: flex; align-items: center; gap: 12px; }
 .top-actions { margin-left: auto; display: flex; gap: 8px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); animation: blink 1.2s infinite; }

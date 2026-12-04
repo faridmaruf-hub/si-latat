@@ -1,4 +1,4 @@
-"""Jalankan Tukang Catat:  python run.py
+"""Jalankan Si Latat (Sistem Penyusun Laporan, Pencatat, dan Penulis Surat):  python run.py
 
 Membuka server lokal di http://127.0.0.1:8765 dan membuka browser otomatis.
 """
@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Tukang Catat")
+    ap = argparse.ArgumentParser(description="Si Latat")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true", help="jangan buka browser otomatis")
     args = ap.parse_args()
@@ -28,7 +28,8 @@ def main() -> None:
     import uvicorn
 
     url = f"http://127.0.0.1:{args.port}"
-    print(f"\nTukang Catat berjalan di {url}  (tekan Ctrl+C untuk berhenti)\n")
+    print(f"\nSi Latat berjalan di {url}  (tekan Ctrl+C untuk berhenti)\n"
+          "Dibuat oleh Farid Ma'ruf | faridmaruf.com | https://github.com/faridmaruf-hub\n")
     if not args.no_browser:
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
     uvicorn.run("tukang_catat.app:app", host="127.0.0.1", port=args.port, log_level="warning")

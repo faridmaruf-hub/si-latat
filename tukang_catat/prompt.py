@@ -2,7 +2,7 @@
 
 Prompt hanya membawa bagian yang BERUBAH tiap kegiatan: data kegiatan,
 pembicara + jabatan, dokumen yang diminta, dan transkrip. Bagian yang TETAP
-(template notula, gaya rilis, aturan media sosial) ada di skill "Tukang Catat".
+(template notula, gaya rilis, aturan media sosial) ada di skill "Si Latat".
 Aturan ketelitian ikut ditulis di prompt supaya tetap berlaku walau skill belum
 terpasang.
 """
@@ -71,7 +71,7 @@ def build_prompt(session: dict, transcript_md: str, outputs: list[str], notes: s
     if not when and src.get("type") not in ("file", "youtube"):
         when = (session.get("started_at") or "")[:10]
 
-    L = ["Gunakan skill **Tukang Catat** untuk menyusun dokumen dari transkrip di bawah.", ""]
+    L = ["Gunakan skill **Si Latat** untuk menyusun dokumen dari transkrip di bawah.", ""]
 
     L += ["## Kegiatan", f"- Jenis: {'Acara' if acara else 'Rapat'}",
           f"- {'Nama acara' if acara else 'Judul rapat'}: {session.get('title') or '[cek]'}",

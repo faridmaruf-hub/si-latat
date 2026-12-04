@@ -82,7 +82,7 @@ def download_youtube(url: str, workdir: Path, progress: Progress = lambda p, m: 
         import yt_dlp
     except ImportError as e:
         raise ImporGagal("yt-dlp belum terpasang. Tutup aplikasi lalu jalankan ulang "
-                         "'Jalankan Tukang Catat.bat' agar dipasang otomatis.") from e
+                         "'Jalankan Si Latat.bat' agar dipasang otomatis.") from e
 
     def hook(d: dict) -> None:
         if d.get("status") == "downloading":
@@ -143,7 +143,7 @@ def _pesan_ytdlp(err: str) -> str:
     if "getaddrinfo" in low or "network" in low or "timed out" in low or "connection" in low:
         return "Tidak bisa terhubung ke YouTube. Periksa koneksi internet."
     return ("Gagal mengambil audio YouTube. Jika sebelumnya berhasil, mungkin yt-dlp perlu "
-            f"diperbarui (jalankan ulang 'Jalankan Tukang Catat.bat'). Rincian: {err[:300]}")
+            f"diperbarui (jalankan ulang 'Jalankan Si Latat.bat'). Rincian: {err[:300]}")
 
 
 # --------------------------------------------------------------- gelombang

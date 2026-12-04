@@ -1,23 +1,23 @@
-# Aplikasi desktop (Tauri): installer EXE, MSI, dan portable
+# Aplikasi desktop Si Latat (Tauri): installer EXE, MSI, dan portable
 
-Folder `desktop/` membungkus Tukang Catat menjadi aplikasi Windows. Polanya sama
+Folder `desktop/` membungkus Si Latat menjadi aplikasi Windows. Polanya sama
 dengan MIG Hub: tiga keluaran tiap rilis, yaitu installer NSIS (`.exe`), installer MSI,
 dan zip portable.
 
 ## Cara kerja
 
 ```
-Tukang Catat.exe (Tauri, ±10 MB)
+Si Latat.exe (Tauri, ±10 MB)
  ├─ layar pembuka (desktop/ui): periksa komponen → peringatan → [Pasang sekarang]
  ├─ resources/bin/uv.exe        pemasang Python & pustaka (dibundel)
- └─ resources/app/              kode Python Tukang Catat (salinan dari git)
+ └─ resources/app/              kode Python Si Latat (salinan dari git)
 
-%LOCALAPPDATA%\Tukang Catat\     dibuat saat pemasangan pertama
+%LOCALAPPDATA%\Si Latat\         dibuat saat pemasangan pertama
  ├─ runtime\python, runtime\venv  Python 3.12 + pustaka (±1 GB setelah terpasang)
  ├─ models\                       model VAD & sidik suara (26 MB)
  └─ server.log                    log server terakhir
 
-Dokumen\Tukang Catat\            rekaman, transkrip, prompt (TUKANG_CATAT_DATA)
+Dokumen\Si Latat\                rekaman, transkrip, prompt (TUKANG_CATAT_DATA)
 ```
 
 - Saat dibuka, aplikasi memeriksa tiga komponen: **Python 3.12**, **pustaka** (isi
@@ -48,13 +48,13 @@ https://github.com/astral-sh/uv/releases (berkas `uv-x86_64-pc-windows-msvc.zip`
 cd desktop
 npm install
 npm run build            # installer NSIS + MSI
-npm run build:portable   # dist-portable/Tukang Catat <versi> (portable).zip
+npm run build:portable   # dist-portable/Si Latat <versi> (portable).zip
 ```
 
 Hasil:
-- `desktop/src-tauri/target/release/bundle/nsis/Tukang Catat_<versi>_x64-setup.exe`
-- `desktop/src-tauri/target/release/bundle/msi/Tukang Catat_<versi>_x64_en-US.msi`
-- `desktop/dist-portable/Tukang Catat <versi> (portable).zip`
+- `desktop/src-tauri/target/release/bundle/nsis/Si Latat_<versi>_x64-setup.exe`
+- `desktop/src-tauri/target/release/bundle/msi/Si Latat_<versi>_x64_en-US.msi`
+- `desktop/dist-portable/Si Latat <versi> (portable).zip`
 
 `beforeBuildCommand` (`scripts/siapkan-sumber.mjs`) menyalin kode Python yang dilacak git
 ke `src-tauri/resources/app/`, jadi perubahan yang belum di-commit sebagai berkas baru
@@ -68,6 +68,6 @@ dan `desktop/package.json`.
 - **Tanda petik di jalur folder** (`FARID MA'RUF`) membuat `rc.exe` gagal membaca ikon
   (`RC2135 file not found ... MA\'RUF`). `build.rs` menyalin ikon ke folder TEMP bila
   jalurnya mengandung tanda petik.
-- Tutup Tukang Catat sebelum build ulang, kalau tidak penggantian exe gagal ("Access is denied").
+- Tutup Si Latat sebelum build ulang, kalau tidak penggantian exe gagal ("Access is denied").
 - Mac: kode Tauri sudah lintas platform (uv dicari di PATH bila tidak dibundel), tetapi
   build Mac harus dibuat di Mac dan belum diuji.

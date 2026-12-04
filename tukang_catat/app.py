@@ -1,4 +1,4 @@
-"""Server lokal Tukang Catat (FastAPI). Hanya mendengarkan di 127.0.0.1."""
+"""Server lokal Si Latat (FastAPI). Hanya mendengarkan di 127.0.0.1."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ RECORDINGS = Path(os.environ.get("TUKANG_CATAT_DATA", ROOT / "recordings"))
 MODELS_DIR = Path(os.environ.get("TUKANG_CATAT_MODELS", ROOT / "models"))
 DOWNLOADABLE = {OUTPUT_MD, OUTPUT_JSON, OUTPUT_PROMPT, "audio.wav", "session.json"}
 
-app = FastAPI(title="Tukang Catat")
+app = FastAPI(title="Si Latat")
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 
 _models: Models | None = None
