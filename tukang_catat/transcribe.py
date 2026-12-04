@@ -31,6 +31,12 @@ MAX_TURN_SEC = 28.0   # sedikit di bawah jendela 30 detik Whisper
 PAD_SEC = 0.15        # sedikit audio di kiri-kanan tiap giliran
 SEP_SEC = 0.8         # jeda hening buatan antar-giliran di dalam satu jendela
 LANG_MODEL = "tiny"
+# Bahasa selain bahasa utama rekaman hanya dipakai bila deteksinya yakin. Uji siaran
+# YouTube (audio pelan): 43 giliran terdeteksi Sinhala, Tamil, Spanyol, dll. dengan
+# keyakinan < 0,8 dan Whisper lalu menulis teks dalam bahasa itu; tidak satu pun
+# deteksi "bukan Indonesia" yang keyakinannya >= 0,8.
+LANG_MIN_PROB = 0.8
+SILENT_DB = -60.0     # giliran lebih senyap dari ini dilewati (Whisper mengarang teks)
 
 
 def fmt_time(sec: float) -> str:
@@ -71,6 +77,21 @@ def group_turns(segments: list[dict]) -> list[dict]:
         else:
             turns.append({"speaker": s["speaker"], "start": s["start"], "end": s["end"]})
     return turns
+
+
+def _level_db(x: np.ndarray) -> float:
+    return float(20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-12)) if x.size else -240.0
+
+
+def resolve_languages(turns: list[dict], detected: list[tuple[str, float]],
+                      min_prob: float = LANG_MIN_PROB) -> list[str]:
+    """Bahasa akhir tiap giliran. Bahasa utama = bahasa dengan total durasi terbesar;
+    giliran berbahasa lain tetap pada bahasanya hanya bila deteksinya yakin."""
+    total: dict[str, float] = {}
+    for t, (lang, _) in zip(turns, detected):
+        total[lang] = total.get(lang, 0.0) + t["end"] - t["start"]
+    main = max(total, key=total.get) if total else "id"
+    return [lang if lang == main or prob >= min_prob else main for lang, prob in detected]
 
 
 def _clip(audio: np.ndarray, turn: dict) -> np.ndarray:
@@ -175,6 +196,9 @@ def transcribe_session(
     total = sum(t["end"] - t["start"] for t in turns) or 1.0
 
     device, compute_type = pick_device()
+    # Giliran yang praktis hening (mis. siaran putus) tidak ditranskripsi.
+    keep = [i for i, t in enumerate(turns) if _level_db(_clip(audio, t)) > SILENT_DB]
+    turns = [turns[i] for i in keep]
     clips = [_clip(audio, t) for t in turns]
 
     # 1. Bahasa per giliran
@@ -184,10 +208,14 @@ def transcribe_session(
     else:
         progress(0.0, "Mendeteksi bahasa tiap giliran...")
         detector = WhisperModel(LANG_MODEL, device=device, compute_type=compute_type)
+        detected = []
         for i, (t, c) in enumerate(zip(turns, clips), 1):
-            t["language"] = detector.detect_language(c)[0]
+            lang, prob, _ = detector.detect_language(c)
+            detected.append((lang, prob))
             progress(0.1 * i / len(turns), f"Mendeteksi bahasa {i}/{len(turns)}")
         del detector
+        for t, lang in zip(turns, resolve_languages(turns, detected)):
+            t["language"] = lang
 
     # 2-3. Kemas, transkripsi, kembalikan kata ke gilirannya
     progress(0.1, f"Memuat model {model_size} ({device}). Pertama kali: model diunduh dulu...")

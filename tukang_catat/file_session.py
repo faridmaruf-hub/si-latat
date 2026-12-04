@@ -21,6 +21,17 @@ from .session import CLIP_MAX_SEC, REFINE_SEC, SAMPLE_RATE, VAD_WINDOW, Models, 
 
 ANALYZE_CHUNK_SEC = 30.0
 TURN_GAP_SEC = 3.0   # jeda lebih panjang dari ini = giliran dianggap selesai
+# Pengelompokan ulang seluruh file (lihat _recluster). Ambangnya di ruang sidik suara
+# yang sudah dinormalisasi jalur, jadi skalanya lain: ambang kepekaan - selisih ini.
+RECLUSTER_OFFSET = 0.35
+RECLUSTER_MIN_SEC = 1.5   # potongan lebih pendek tidak ikut membentuk kelompok
+# Kelompok yang sidik suara aslinya semirip ini = orang yang sama. Uji siaran KKN:
+# 0,80 menyatukan tiga orang berbeda; 0,91 memecah sambutan satu orang jadi 7; 0,88 seimbang.
+# Lebih baik kelebihan label (notulis cukup memberi nama sama) daripada dua orang tergabung.
+SAME_VOICE_RAW = 0.88
+# "Pembicara" yang total bicaranya kurang dari 1% seluruh bicara (paling sedikit 3 dtk,
+# paling banyak 10 dtk) dianggap salah dengar. Di rapat pendek satu kalimat tetap dihitung.
+MIN_SPEAKER_SHARE, MIN_SPEAKER_LO, MIN_SPEAKER_HI = 0.01, 3.0, 10.0
 
 
 class FullAudio:
@@ -78,14 +89,95 @@ class FileSession(Session):
                      f" / {_mmss(total / SAMPLE_RATE)}")
         self.vad.flush()
         self._drain()
-        progress(0.96, "Mencocokkan ulang dengan sidik suara akhir...")
-        self._rematch()
+        progress(0.96, "Mengelompokkan ulang suara seluruh rekaman...")
+        self._recluster()
         progress(0.98, "Menyiapkan gambar gelombang...")
         (self.dir / "peaks.bin").write_bytes(compute_peaks(self.wav_path))
         self._save_clips()
         self.analyzed = True
         self.save()
         progress(1.0, "Selesai")
+
+    def _recluster(self) -> None:
+        """Kelompokkan ulang semua potongan sekaligus, setelah seluruh file didengar.
+
+        Pengenalan berurutan (seperti rekam langsung) memutuskan "orang baru" saat
+        sidik suara seseorang masih muda, dan tidak pernah menggabungkannya kembali:
+        pada uji siaran YouTube, satu sambutan terpecah ke enam label. Di sini:
+        1. Normalisasi jalur: rata-rata sidik suara seluruh file (ciri mikrofon,
+           ruangan, kompresi siaran yang sama pada semua orang) dikurangi dulu.
+        2. Pengelompokan aglomeratif: dua kelompok paling mirip digabung terus
+           selama kemiripannya >= ambang.
+        3. Kelompok yang sidik suara aslinya masih sangat mirip digabung kembali.
+        4. Kelompok yang terlalu sedikit bicaranya (lihat MIN_SPEAKER_*) dan potongan pendek
+           ditempelkan ke kelompok besar yang paling mirip, atau '?' bila tidak ada.
+        """
+        segs = [s for s in self.segments if not s["manual"]]
+        if len(segs) < 2:
+            return self._rematch()
+        dur = np.array([s["end"] - s["start"] for s in segs])
+        E = np.stack([_unit(self._embs[s["id"]][0]) for s in segs])
+        X = E - (E * dur[:, None]).sum(0) / dur.sum()
+        X = X / np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-9)
+        th = self.tracker.threshold - RECLUSTER_OFFSET
+
+        core = np.where(dur >= RECLUSTER_MIN_SEC)[0]
+        if core.size == 0:
+            return self._rematch()
+        labels = _agglomerate(X[core], np.minimum(dur[core], 10.0), th)
+        groups = {}
+        for i, k in zip(core, labels):
+            groups.setdefault(k, []).append(i)
+        # Langkah 2: gabungkan kembali kelompok yang sidik suara ASLI-nya masih sangat
+        # mirip. Bila rekaman didominasi satu orang (kuliah, sambutan), rata-rata yang
+        # dikurangi di langkah 1 adalah suara orang itu sendiri, sehingga sisanya derau
+        # dan ia terpecah-pecah (uji: sambutan 14 menit jadi 10 kelompok, 0,71–0,93 mirip).
+        # Orang berbeda pada uji siaran KKN paling tinggi 0,76 mirip.
+        glist = list(groups.values())
+        w_core = np.minimum(dur, 10.0)
+        sums = np.stack([(E[g] * w_core[g][:, None]).sum(0) for g in glist])
+        norms = np.linalg.norm(sums, axis=1)
+        merged = _agglomerate(sums / norms[:, None], norms, SAME_VOICE_RAW)
+        groups = {}
+        for g, k in zip(glist, merged):
+            groups.setdefault(k, []).extend(g)
+        min_sec = min(max(MIN_SPEAKER_SHARE * dur.sum(), MIN_SPEAKER_LO), MIN_SPEAKER_HI)
+        big = [g for g in groups.values() if dur[g].sum() >= min_sec]
+        if not big:
+            big = [max(groups.values(), key=lambda g: dur[g].sum())]
+        C = np.stack([_unit((X[g] * np.minimum(dur[g], 10.0)[:, None]).sum(0)) for g in big])
+        sims = X @ C.T
+        owner = np.full(len(segs), -1)
+        for k, g in enumerate(big):
+            owner[g] = k
+        # Sisa (potongan pendek, kelompok kecil): cocokkan di ruang ternormalisasi, lalu
+        # di ruang asli dengan ambang kepekaan (berguna bila rekaman didominasi satu orang).
+        Craw = np.stack([_unit((E[g] * w_core[g][:, None]).sum(0)) for g in big])
+        sims_raw = E @ Craw.T
+        for i in np.where(owner < 0)[0]:
+            if sims[i].max() >= th:
+                owner[i] = int(sims[i].argmax())
+            elif sims_raw[i].max() >= self.tracker.threshold:
+                owner[i] = int(sims_raw[i].argmax())
+
+        # Pembicara otomatis lama diganti; nama dari daftar peserta tetap ada.
+        for sid in [sid for sid, sp in self.tracker.speakers.items() if not sp.name]:
+            self.tracker.remove(sid)
+        self.clips.clear()
+        self.tracker._next_id = max(self.tracker.speakers, default=0) + 1
+        new_id: dict[int, int] = {}
+        for i in np.argsort([s["start"] for s in segs]):   # nomor urut sesuai kemunculan
+            k = int(owner[i])
+            if k >= 0 and k not in new_id:
+                new_id[k] = self.tracker.new_speaker()
+        self._unresolved.clear()
+        for i, seg in enumerate(segs):
+            k = int(owner[i])
+            seg["speaker_id"] = new_id[k] if k >= 0 else None
+            seg["score"] = round(float(sims[i, k]), 3) if k >= 0 else round(float(sims[i].max()), 3)
+            if k < 0:
+                self._unresolved.add(seg["id"])
+        self._rebuild_all()
 
     def _rematch(self) -> None:
         """Potongan awal dikenali saat sidik suara masih 'muda'. Setelah seluruh
@@ -210,6 +302,42 @@ class FileSession(Session):
         if self._undo and self._clicks:
             self._clicks.pop()
         return super().undo()
+
+
+def _unit(v: np.ndarray) -> np.ndarray:
+    v = np.asarray(v, dtype=np.float32)
+    n = np.linalg.norm(v)
+    return v / n if n > 0 else v
+
+
+def _agglomerate(X: np.ndarray, w: np.ndarray, th: float) -> np.ndarray:
+    """Pengelompokan aglomeratif dengan centroid berbobot (bobot = durasi).
+    X: vektor satuan (n, d). Kembalikan label kelompok untuk tiap baris."""
+    n = len(X)
+    sums = X * w[:, None]
+    alive = np.ones(n, bool)
+    members = [[i] for i in range(n)]
+    C = X.copy()
+    S = C @ C.T
+    np.fill_diagonal(S, -np.inf)
+    while alive.sum() > 1:
+        i, j = np.unravel_index(np.argmax(S), S.shape)
+        if S[i, j] < th:
+            break
+        sums[i] += sums[j]
+        members[i] += members[j]
+        members[j] = []
+        alive[j] = False
+        S[j, :] = S[:, j] = -np.inf
+        C[i] = _unit(sums[i])
+        row = C @ C[i]
+        row[~alive] = -np.inf
+        row[i] = -np.inf
+        S[i, :] = S[:, i] = row
+    labels = np.empty(n, int)
+    for k, m in enumerate(members):
+        labels[m] = k
+    return labels
 
 
 def _mmss(sec: float) -> str:

@@ -174,10 +174,14 @@ audio tab/layar lewat getDisplayMedia, unduhan berkas), uji di komputer lain.
   untuk mode impor, transkripsi seluruh audio (Whisper dengan VAD-nya sendiri)
   lalu kata-kata dibagikan ke pembicara berdasarkan waktu; kata di luar potongan
   diberi label pembicara terdekat atau `?`. Perlu diuji dengan rekaman HP nyata.
-- **Satu orang terpecah ke beberapa label pembicara** (uji video YouTube Sosialisasi
-  KKN): sambutan Ketua Pelaksana tersebar ke Pembicara 2–5, sedangkan pembawa acara
-  dan pemateri teknis tergabung di Pembicara 9. Perlu diselidiki dengan rekaman itu
-  (ambang mirip/gabung untuk audio siaran, normalisasi jalur).
+- **Satu orang terpecah ke beberapa label pembicara** (uji video Sosialisasi KKN,
+  4 Desember 2026): sebagian besar diperbaiki dengan pengelompokan ulang setelah
+  analisis (`FileSession._recluster`): 9 label → 4, sambutan Ketua utuh. Sisa: Pak Ilyas
+  dan pembawa acara penutup tetap satu label (sidik suaranya tidak bisa dibedakan);
+  notulis memisahkannya dengan tombol channel. Rekam langsung masih memakai
+  pengenalan berurutan (belum ada pengelompokan ulang saat rekaman dihentikan).
+- Teks bahasa asing di transkrip (Sinhala, Tamil, Spanyol) dari deteksi bahasa yang
+  ragu: diperbaiki dengan ambang keyakinan 0,8; giliran hening (siaran putus) dilewati.
 - Sesi hanya tersimpan di memori server: jika server ditutup, sesi impor tidak
   bisa dibuka lagi dari aplikasi (berkasnya tetap ada di `recordings/`).
 

@@ -87,6 +87,20 @@ node --check tukang_catat/web/app.js
 - VAD (Silero, ambang 0.5) melewatkan ucapan di audio yang sangat bising (uji video
   YouTube luar ruangan: 2,6 dari 19 dtk tertangkap). Transkripsi hanya mencakup
   potongan VAD, jadi ucapan yang terlewat hilang dari transkrip. Belum diperbaiki.
+- Mode impor: pengenalan berurutan memecah satu orang ke banyak label (uji siaran
+  YouTube: sambutan 11 menit jadi 6 label; centroid 2 label itu 0,89 mirip). Setelah
+  analisis, `FileSession._recluster`: (1) normalisasi jalur + aglomeratif, ambang =
+  kepekaan − 0,35; (2) kelompok yang sidik suara ASLI-nya ≥ 0,88 mirip digabung lagi.
+  Langkah 2 wajib: rekaman yang didominasi satu orang (kuliah, sambutan) membuat
+  rata-rata jalur = suara orang itu, dan tanpa langkah 2 sambutan 14 menit jadi 10 label.
+  0,80 menyatukan orang berbeda, 0,91 memecah monolog jadi 7. Hasil: KKN 9 label → 4,
+  simulasi 4 suara 2 → 4. Dua orang lewat mikrofon/siaran sama kadang tetap tak
+  terpisahkan (Pak Ilyas & MC penutup, 0,89 mirip); itu tugas notulis. Setiap
+  mengubah angka ini, uji rekaman banyak orang DAN potongan satu orang.
+- Deteksi bahasa Whisper `tiny` pada giliran pelan/pendek menghasilkan Sinhala, Tamil,
+  Spanyol dst. dengan keyakinan < 0,8, lalu teks ditulis dalam bahasa itu. Bahasa
+  selain bahasa utama hanya dipakai bila keyakinan >= 0,8 (`resolve_languages`).
+  Menaikkan volume tidak membantu deteksi.
 - Build Tauri di folder ber-tanda petik (`FARID MA'RUF`): `rc.exe` gagal membaca ikon
   (`RC2135 ... MA\'RUF`); `desktop/src-tauri/build.rs` menyalin ikon ke TEMP. `subst`
   tidak menolong (tauri-build meng-canonicalize jalur).
