@@ -26,6 +26,18 @@ for (const f of files) {
   mkdirSync(path.dirname(dst), { recursive: true });
   cpSync(path.join(repo, f), dst);
 }
+// Kop bawaan untuk daftar hadir: templat Word berkop pribadi (tidak ada di repo publik).
+// Ikut dikemas bila ada di komputer build; tanpa itu daftar hadir dibuat A4 polos dan
+// pengguna tetap bisa memasang kop sendiri dari aplikasi.
+const kop = path.join(repo, "skill", "si-latat", "assets", "templat-kop-umbjm.docx");
+if (existsSync(kop)) {
+  const dst = path.join(appDir, "tukang_catat", "templat", "kop-bawaan.docx");
+  mkdirSync(path.dirname(dst), { recursive: true });
+  cpSync(kop, dst);
+  console.log(`kop bawaan: ${kop}`);
+} else {
+  console.warn(`PERINGATAN: ${kop} tidak ada; daftar hadir di aplikasi ini tanpa kop bawaan.`);
+}
 const conf = JSON.parse(readFileSync(path.join(desktop, "src-tauri", "tauri.conf.json"), "utf8"));
 writeFileSync(path.join(appDir, "VERSI"), conf.version + "\n");
 console.log(`kode Python: ${files.length} berkas -> ${appDir}`);

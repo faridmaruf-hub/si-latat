@@ -60,6 +60,18 @@ Hasil:
 ke `src-tauri/resources/app/`, jadi perubahan yang belum di-commit sebagai berkas baru
 tidak ikut (berkas lama yang diubah ikut dalam keadaan terkini).
 
+Kop bawaan daftar hadir: bila `skill/si-latat/assets/templat-kop-umbjm.docx` ada di komputer
+build, skrip yang sama menyalinnya ke `resources/app/tukang_catat/templat/kop-bawaan.docx`,
+jadi setiap installer sudah berkop UMBJM. Templat itu tidak ada di repo publik; build dari
+repo publik menghasilkan daftar hadir A4 polos, dan pengguna memasang kop sendiri lewat
+**ganti templat kop…** (tersimpan sebagai `Dokumen\Si Latat\templat-kop.docx`).
+
+Kop bawaan daftar hadir: bila `skill/si-latat/assets/templat-kop-umbjm.docx` ada di komputer
+build, skrip yang sama menyalinnya ke `resources/app/tukang_catat/templat/kop-bawaan.docx`,
+jadi setiap installer sudah berkop UMBJM. Templat itu tidak ada di repo publik; build dari
+repo publik menghasilkan daftar hadir A4 polos, dan pengguna memasang kop sendiri lewat
+**ganti templat kop…** (tersimpan di Dokumen\Si Latat	emplat-kop.docx).
+
 Versi dinaikkan di `desktop/src-tauri/tauri.conf.json`, `desktop/src-tauri/Cargo.toml`,
 dan `desktop/package.json`.
 

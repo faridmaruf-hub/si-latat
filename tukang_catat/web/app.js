@@ -119,6 +119,66 @@ $("in-participants").addEventListener("input", () => {
   }
 }
 
+// ---------------------------------------------- daftar hadir & templat kop
+const KOP_LABEL = { kustom: "templat Anda", bawaan: "templat bawaan", polos: "tanpa kop (A4 polos)" };
+function showKop(s) {
+  $("kop-name").textContent = KOP_LABEL[s.sumber];
+  $("kop-name").title = s.nama || "";
+  $("kop-reset-wrap").hidden = s.sumber !== "kustom";
+}
+function attendMsg(text, isError = false) {
+  $("attend-msg").textContent = text;
+  $("attend-msg").className = isError ? "error" : "hint";
+  $("attend-msg").hidden = !text;
+}
+fetch("/api/templat-kop").then((r) => r.json()).then(showKop).catch(() => {});
+
+$("btn-attendance").addEventListener("click", async () => {
+  const btn = $("btn-attendance");
+  btn.disabled = true;
+  try {
+    const { title, participants, roles, info } = sessionBody();
+    const res = await fetch("/api/daftar-hadir", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, participants, roles, info }),
+    });
+    if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+    const out = await res.json();
+    showKop(out);
+    const a = el("a", { href: out.url, download: "" });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    const n = participants.length;
+    attendMsg(n ? `Daftar hadir dibuat: ${n} nama terisi, sisanya baris kosong.`
+                : "Daftar hadir kosong dibuat (belum ada nama di daftar).");
+  } catch (err) {
+    attendMsg("Gagal membuat daftar hadir: " + err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+$("kop-change").addEventListener("click", (e) => { e.preventDefault(); $("in-kop").click(); });
+$("in-kop").addEventListener("change", async () => {
+  const file = $("in-kop").files[0];
+  $("in-kop").value = "";
+  if (!file) return;
+  try {
+    const res = await fetch("/api/templat-kop", { method: "PUT", body: file });
+    if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+    showKop(await res.json());
+    attendMsg(`Templat kop diganti dengan "${file.name}". Kop dan footer-nya dipakai untuk daftar hadir berikutnya.`);
+  } catch (err) {
+    attendMsg("Templat tidak bisa dipakai: " + err.message, true);
+  }
+});
+$("kop-reset").addEventListener("click", async (e) => {
+  e.preventDefault();
+  const res = await fetch("/api/templat-kop", { method: "DELETE" });
+  showKop(await res.json());
+  attendMsg("Kembali memakai templat kop bawaan.");
+});
+
 function setupError(text) {
   $("setup-error").textContent = text;
   $("setup-error").hidden = false;

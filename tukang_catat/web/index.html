@@ -83,6 +83,21 @@
       <textarea id="in-participants" rows="5" placeholder="Dr. Hana Pratiwi | Dekan&#10;Arif Setiawan, M.Pd. | Wakil Dekan I&#10;Siti Aminah | Kaprodi Keperawatan"></textarea>
     </label>
     <datalist id="names-setup"></datalist>
+    <div class="attend">
+      <div class="attend-row">
+        <div>
+          <b>Daftar hadir</b>
+          <span class="hint">Lembar A4 siap cetak untuk diedarkan sebelum atau selama kegiatan: 25 baris per
+            halaman, berisi daftar di atas (bila diisi) dan baris kosong untuk peserta tambahan.</span>
+        </div>
+        <button id="btn-attendance" class="btn" type="button">⎙ Unduh daftar hadir (.docx)</button>
+      </div>
+      <span class="hint">Kop surat: <b id="kop-name">…</b> ·
+        <a href="#" id="kop-change">ganti templat kop…</a><span id="kop-reset-wrap" hidden> ·
+        <a href="#" id="kop-reset">kembalikan bawaan</a></span></span>
+      <input id="in-kop" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+      <p id="attend-msg" class="hint" hidden></p>
+    </div>
     <details class="advanced">
       <summary>Pengaturan lanjutan</summary>
       <label>Kepekaan pembeda suara: <b id="th-value">0.65</b>

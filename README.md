@@ -74,6 +74,7 @@ Browser terbuka di `http://127.0.0.1:8765`.
 ![Konsol peserta (tema malam)](docs/gambar/konsol-malam.png)
 
 1. **Persiapan.** Isi judul rapat dan (opsional) daftar peserta, lalu klik **Mulai Rekam**. Izinkan akses mikrofon.
+   - **Daftar hadir**: tombol **Unduh daftar hadir (.docx)** membuat lembar A4 siap cetak (NO. | NAMA | JABATAN | TANDA TANGAN, 25 baris per halaman, kolom tanda tangan zig-zag) untuk diedarkan sebelum atau selama rapat. Peserta yang diisi mengisi baris teratas, sisanya kosong untuk peserta tambahan. Kop dan footer diambil dari templat Word; **ganti templat kop…** memakai templat instansi Anda sendiri (disimpan di folder data sebagai `templat-kop.docx`), **kembalikan bawaan** menghapusnya. Tanpa templat, lembar dibuat A4 polos.
 2. **Saat rapat: konsol peserta.** Cara kerjanya mirip mengoperasikan mixer FOH. Setiap peserta adalah satu *channel strip* dengan lampu LED, meter waktu bicara, dan nama.
    - **LED hijau** menyala pada channel yang menurut aplikasi sedang bicara.
    - **Tekan channel seseorang** (atau tombol angkanya, `1`–`9`) saat dia bicara, kalau aplikasi keliru atau ragu. Channel berkedip kuning, lalu aplikasi **mendengarkan ~2 detik lagi dan mundur sendiri** (sampai 20 detik) untuk mencari awal kalimat orang itu. Jadi terlambat menekan beberapa detik tidak masalah.
@@ -148,6 +149,7 @@ tukang-catat/
 │   ├── session.py             # sesi rekaman: VAD, sidik suara, penyimpanan
 │   ├── speakers.py            # logika "kenali / tanya sekali"
 │   ├── transcribe.py          # transkripsi Whisper per giliran bicara
+│   ├── daftar_hadir.py        # lembar daftar hadir .docx berkop (tanpa pustaka tambahan)
 │   └── web/                   # tampilan (HTML/CSS/JS)
 ├── tools/
 │   ├── cek_hardware.py        # cek kesiapan komputer

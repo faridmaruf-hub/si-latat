@@ -201,6 +201,11 @@ label.inline select { display: inline-block; width: auto; margin: 0; padding: 5p
 .tabs.small .tab { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; }
 .tabs.small .tab .hint { margin: 0; font-size: 12px; font-weight: 400; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.attend { border: 1px solid var(--line); border-radius: 8px; background: var(--strip);
+  padding: 12px 14px; margin-bottom: 18px; font-size: 14px; }
+.attend-row { display: flex; gap: 14px; align-items: center; justify-content: space-between; }
+.attend-row .btn { flex: none; }
+.attend a { color: var(--accent); }
 details.advanced { margin-bottom: 18px; }
 details.advanced summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-bottom: 12px; }
 .strip .role { font-size: 10.5px; color: var(--muted); text-align: center; width: 100%;

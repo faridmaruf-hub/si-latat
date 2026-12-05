@@ -37,6 +37,12 @@ pijakan untuk sesi pengembangan berikutnya.
   panel "Dokumen untuk Claude": centang output (default per jenis), lengkapi
   jabatan, catatan, lalu "Salin prompt" (juga disimpan sebagai `prompt-claude.md`).
   Prompt memuat aturan ketelitian sendiri agar tetap aman walau skill belum terpasang.
+- **Daftar hadir .docx** (5 Desember 2026): di "Sesi baru", sebelum rapat. Lembar A4
+  NO. | NAMA | JABATAN | TANDA TANGAN, selalu 25 baris per halaman (tiap halaman berdiri
+  sendiri dengan judul & identitas kegiatan), nama/jabatan dari daftar peserta bila diisi,
+  minimal 5 baris kosong untuk peserta tambahan, kolom tanda tangan zig-zag bernomor.
+  Kop bawaan UMBJM dikemas ke installer (tidak di repo publik); pengguna bisa mengganti
+  templat kop dari aplikasi. Diperiksa di Word: berkop & polos 1 halaman, 23 nama → 2 halaman.
 
 ## Urutan kerja yang disepakati
 

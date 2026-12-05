@@ -27,3 +27,5 @@ Thumbs.db
 # Skill: paket unggahan & templat Word pribadi (berisi kop resmi, tidak untuk repo publik)
 dist/
 skill/si-latat/assets/
+# Kop bawaan daftar hadir (disalin dari templat di atas saat build aplikasi desktop)
+tukang_catat/templat/

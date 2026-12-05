@@ -5,9 +5,11 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import secrets
 import threading
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
@@ -15,6 +17,8 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from .daftar_hadir import (KOP_KUSTOM, TemplatTidakSah, buat_daftar_hadir, cari_templat,
+                           nama_berkas, periksa_templat)
 from .file_session import FileSession
 from .impor import ImporGagal, decode_to_wav, download_youtube, is_youtube
 from .session import Models, Session
@@ -336,6 +340,70 @@ def session_peaks(sid: str) -> Response:
     if not path.exists():
         raise HTTPException(404, "Gelombang belum ada")
     return Response(path.read_bytes(), media_type="application/octet-stream")
+
+
+# ------------------------------------------- daftar hadir & templat kop (.docx)
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+ATTENDANCE: dict[str, tuple[str, bytes]] = {}   # token -> (nama berkas, isi); disimpan di memori
+
+
+class AttendanceRequest(BaseModel):
+    title: str = ""
+    participants: list[str] = []
+    info: dict = {}
+    roles: dict[str, dict] = {}
+
+
+def kop_status() -> dict:
+    path, sumber = cari_templat(RECORDINGS)
+    return {"sumber": sumber, "nama": path.name if path else ""}
+
+
+@app.post("/api/daftar-hadir")
+def make_attendance(body: AttendanceRequest) -> dict:
+    info = clean_info(body.info)
+    tpl, _ = cari_templat(RECORDINGS)
+    data = buat_daftar_hadir(body.title, info, body.participants, clean_roles(body.roles), tpl)
+    token = secrets.token_urlsafe(12)
+    if len(ATTENDANCE) > 20:
+        ATTENDANCE.pop(next(iter(ATTENDANCE)))
+    ATTENDANCE[token] = (nama_berkas(body.title, info), data)
+    return {"url": f"/api/daftar-hadir/{token}", **kop_status()}
+
+
+@app.get("/api/daftar-hadir/{token}")
+def download_attendance(token: str) -> Response:
+    if token not in ATTENDANCE:
+        raise HTTPException(404, "Daftar hadir sudah kedaluwarsa; buat ulang")
+    name, data = ATTENDANCE[token]
+    disp = f"attachment; filename=\"Daftar-Hadir.docx\"; filename*=UTF-8''{quote(name)}"
+    return Response(data, media_type=DOCX, headers={"Content-Disposition": disp})
+
+
+@app.get("/api/templat-kop")
+def get_kop() -> dict:
+    return kop_status()
+
+
+@app.put("/api/templat-kop")
+async def put_kop(request: Request) -> dict:
+    """Templat Word pengguna (berkas mentah di badan permintaan) menggantikan kop bawaan."""
+    data = await request.body()
+    if len(data) > 20 * 1024 * 1024:
+        raise HTTPException(413, "Templat terlalu besar (maksimal 20 MB)")
+    try:
+        periksa_templat(data)
+    except TemplatTidakSah as e:
+        raise HTTPException(400, str(e)) from None
+    RECORDINGS.mkdir(parents=True, exist_ok=True)
+    (RECORDINGS / KOP_KUSTOM).write_bytes(data)
+    return kop_status()
+
+
+@app.delete("/api/templat-kop")
+def reset_kop() -> dict:
+    (RECORDINGS / KOP_KUSTOM).unlink(missing_ok=True)
+    return kop_status()
 
 
 @app.get("/api/sessions/{sid}/files/{name}")

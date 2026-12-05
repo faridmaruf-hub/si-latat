@@ -43,6 +43,10 @@ https://github.com/faridmaruf-hub (kaki halaman web, layar pembuka desktop, meta
   kemas giliran berbahasa sama ke jendela ≤28 dtk, kata dikembalikan ke giliran.
 - `tukang_catat/prompt.py`: susun prompt untuk Claude (data kegiatan, pembicara +
   jabatan, dokumen yang diminta, aturan ketelitian, transkrip) → `prompt-claude.md`.
+- `tukang_catat/daftar_hadir.py`: lembar daftar hadir .docx (A4, 25 baris/halaman, tiap halaman
+  berdiri sendiri, kolom tanda tangan zig-zag) dari data "Sesi baru". Kop: `<data>/templat-kop.docx`
+  (kustom, `PUT/DELETE /api/templat-kop`) → `tukang_catat/templat/kop-bawaan.docx` (dikemas saat
+  build desktop, gitignored) atau templat skill → A4 polos. `POST /api/daftar-hadir` → url unduhan.
 - `tukang_catat/app.py`: FastAPI + WebSocket (pesan: biner audio float32 16 kHz;
   JSON `override` (+ `t` playhead di mode impor), `undo`, `label`, `reassign`,
   `add_participant`, `stop`). Impor: `POST /api/imports`, `PUT /api/imports/{sid}/upload`
