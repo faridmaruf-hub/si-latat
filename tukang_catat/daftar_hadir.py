@@ -45,9 +45,10 @@ TITIK = "." * 40
 _A4 = {"w": 11906, "h": 16838, "top": 1134, "bottom": 1134, "left": 1134, "right": 1134,
        "header": 720, "footer": 329}
 _BARIS_TEKS = 276        # tinggi satu baris Times New Roman 12 pt, spasi 1 (twip)
-_KOP_PERKIRAAN = 1020    # tinggi kop di header (±1,8 cm), bila templat punya header
+_KOP_PERKIRAAN = 550     # tinggi kop di header di luar margin atas (dikalibrasi dengan Word)
 _KAKI_PERKIRAAN = 850    # tinggi alamat di footer (±1,5 cm), bila templat punya footer
-_RUANG_AMAN = 150        # cadangan; disetel dengan uji Word (berkop, polos, judul panjang)
+_RUANG_AMAN = 300        # cadangan; disetel dengan uji Word (berkop, polos, judul panjang)
+_GARIS = 15              # tebal garis tabel 0,5 pt + pembulatan Word, per baris (twip)
 
 
 class TemplatTidakSah(ValueError):
@@ -217,7 +218,8 @@ def isi_dokumen(title: str, info: dict, participants: list[str], roles: dict, la
     baris_identitas = sum(len(v) for _, v in fields)
     blok = (baris_judul + baris_identitas + 1) * _BARIS_TEKS
     # Tinggi baris 1 cm bila muat; menyusut agar 20 baris selalu tetap di satu halaman.
-    tinggi = int((tersedia - blok - TINGGI_KEPALA - _RUANG_AMAN) / BARIS_PER_HALAMAN)
+    garis = (BARIS_PER_HALAMAN + 2) * _GARIS   # garis tabel ikut memakan tinggi
+    tinggi = int((tersedia - blok - TINGGI_KEPALA - garis - _RUANG_AMAN) / BARIS_PER_HALAMAN)
     tinggi = max(400, min(tinggi, TINGGI_BARIS))
 
     tab = 2000
