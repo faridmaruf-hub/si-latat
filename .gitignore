@@ -29,3 +29,6 @@ dist/
 skill/si-latat/assets/
 # Kop bawaan daftar hadir (disalin dari templat di atas saat build aplikasi desktop)
 tukang_catat/templat/
+
+# Bahan portofolio untuk faridmaruf.com: dipakai lokal, tidak dipublikasikan di repo
+docs/gambar/portfolio/
