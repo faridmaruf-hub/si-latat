@@ -4,7 +4,8 @@ Diambil 5 Desember 2026 dari aplikasi sungguhan (server lokal, Edge headless, le
 layar desktop 1280 px). Semua suara adalah **rapat simulasi** dari TTS Windows
 (`tools/simulasi/buat_rapat_sintetis.ps1`): Andika, Zira, David, dan Paul adalah nama suara
 TTS, bukan orang sungguhan. Rapatnya tiga bahasa (Indonesia, Inggris, Prancis). Tidak ada
-data pribadi di gambar mana pun.
+data pribadi di gambar mana pun. Gambar 09–11 (daftar hadir) ditambahkan setelah fitur itu
+jadi, dengan data rapat yang sama.
 
 | Berkas | Isi |
 |---|---|
@@ -16,6 +17,9 @@ data pribadi di gambar mana pun.
 | `06-impor-setelah-koreksi.png` | Notulis mengklik blok itu lalu menekan channel Paul: hanya giliran yang sedang diputar yang pindah (✋ Paul, oranye). Tema malam. |
 | `07-impor-pratinjau-siang.png` | Pratinjau impor yang sama dalam tema siang. |
 | `08-desktop-layar-pembuka.png` | Layar pembuka aplikasi desktop Windows (Tauri) saat komponen belum terpasang. Data status ditiru (komputer ini sudah terpasang lengkap), jalur folder generik `C:\Users\pengguna\...`; tampilan dan teksnya asli dari aplikasi. |
+| `09-daftar-hadir-sesi-baru.png` | Kotak "Daftar hadir" di layar Sesi baru, sesudah tombol **Unduh daftar hadir (.docx)** diklik: kop yang dipakai, tautan ganti templat kop, pesan "4 nama terisi, sisanya baris kosong". Data rapat sama dengan gambar 01. Tema malam. |
+| `10-lembar-daftar-hadir-berkop.png` | Lembar yang diunduh dari gambar 09, dicetak ke PDF lewat Word lalu jadi gambar: kop dan footer **UMBJM** dari templat bawaan, 4 nama + jabatan, 16 baris kosong (20 baris setinggi ±1 cm), kolom TANDA TANGAN dibelah dua kotak: nomor ganjil di kiri, genap di kanan. |
+| `11-lembar-daftar-hadir-polos.png` | Lembar yang sama tanpa kop (A4 polos): yang didapat pengguna dari build repo publik sebelum memasang kop sendiri. Pakai ini bila kop UMBJM tidak ingin ditampilkan. |
 
 `contoh-transkrip.md`: transkrip asli dari rapat simulasi yang sama (gambar 01–04). Bisa dikutip di
 postingan sebagai contoh keluaran: deteksi bahasa per giliran menuliskan bahasa Indonesia, Inggris,
