@@ -21,7 +21,7 @@ INFO = {"kind": "rapat", "date": "2026-12-10", "place": "Ruang Rapat Dekanat",
 class TestBaris(unittest.TestCase):
     def test_kosong_tetap_satu_halaman_penuh(self):
         rows = dh.daftar_baris([], {})
-        self.assertEqual(len(rows), 25)
+        self.assertEqual(len(rows), 20)
         self.assertTrue(all(not nama for _, nama, _ in rows))
 
     def test_nama_di_atas_lalu_baris_kosong(self):
@@ -29,13 +29,22 @@ class TestBaris(unittest.TestCase):
         self.assertEqual(rows[0], (1, "Bu Rina", "Dekan"))
         self.assertEqual(rows[1], (2, "Pak Ahmad", ""))
         self.assertEqual(rows[2], (3, "", ""))
-        self.assertEqual(len(rows), 25)
+        self.assertEqual(len(rows), 20)
 
-    def test_selalu_ada_baris_kosong_untuk_peserta_tambahan(self):
-        self.assertEqual(len(dh.daftar_baris([f"P{i}" for i in range(20)], {})), 25)
-        # 21 nama + minimal 5 kosong tidak muat satu halaman -> dua halaman penuh
-        self.assertEqual(len(dh.daftar_baris([f"P{i}" for i in range(21)], {})), 50)
-        self.assertEqual(len(dh.daftar_baris([f"P{i}" for i in range(25)], {})), 50)
+    def test_halaman_bawaan_menyisakan_baris_kosong(self):
+        self.assertEqual(len(dh.daftar_baris([f"P{i}" for i in range(15)], {})), 20)
+        # 16 nama + minimal 5 kosong tidak muat satu halaman -> dua halaman penuh
+        self.assertEqual(len(dh.daftar_baris([f"P{i}" for i in range(16)], {})), 40)
+        self.assertEqual(len(dh.daftar_baris([f"P{i}" for i in range(20)], {})), 40)
+
+    def test_jumlah_halaman_pilihan(self):
+        rows = dh.daftar_baris(["A"], {}, halaman=3)
+        self.assertEqual(len(rows), 60)
+        self.assertEqual(rows[-1][0], 60)
+        # tidak bisa di bawah yang dibutuhkan untuk memuat semua nama
+        self.assertEqual(len(dh.daftar_baris([f"P{i}" for i in range(25)], {}, halaman=1)), 40)
+        self.assertEqual(len(dh.daftar_baris([], {}, halaman=0)), 20)
+        self.assertEqual(len(dh.daftar_baris([], {}, halaman=999)), 20 * dh.MAKS_HALAMAN)
 
 
 class TestIsi(unittest.TestCase):
@@ -61,8 +70,9 @@ class TestIsi(unittest.TestCase):
         self.assertIn("TANDA TANGAN", xml)
         self.assertIn("Bu Rina &amp; Co", xml)
         self.assertEqual(xml.count("<w:tbl>"), 1)
-        self.assertEqual(xml.count("<w:tr>"), 26)          # kepala + 25 baris
-        self.assertIn('w:leader="dot"', xml)                # kolom tanda tangan bertitik
+        self.assertEqual(xml.count("<w:tr>"), 21)          # kepala + 20 baris
+        self.assertIn('<w:gridSpan w:val="2"/>', xml)       # TANDA TANGAN membawahi dua kotak
+        self.assertEqual(xml.count("<w:gridCol "), 5)
         self.assertIn('w:w="11906" w:h="16838"', xml)       # A4
 
     def test_halaman_kedua_berdiri_sendiri(self):
@@ -70,7 +80,21 @@ class TestIsi(unittest.TestCase):
         self.assertEqual(xml.count("<w:tbl>"), 2)
         self.assertEqual(xml.count("DAFTAR HADIR"), 2)
         self.assertEqual(xml.count("<w:pageBreakBefore/>"), 1)
-        self.assertIn(">50.<", xml)
+        self.assertIn(">40.<", xml)
+        xml = dokumen(dh.buat_daftar_hadir("X", INFO, [], {}, None, halaman=4))
+        self.assertEqual(xml.count("<w:tbl>"), 4)
+        self.assertIn(">80.<", xml)
+
+    def test_nomor_tanda_tangan_zigzag(self):
+        import re
+        xml = dokumen(dh.buat_daftar_hadir("X", INFO, [], {}, None))
+        rows = re.findall(r"<w:tr>.*?</w:tr>", xml)[1:]
+        def ttd(row):   # isi dua sel terakhir (kotak kiri, kanan)
+            cells = re.findall(r"<w:tc>.*?</w:tc>", row)[-2:]
+            return ["".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", c)) for c in cells]
+        self.assertEqual(ttd(rows[0]), ["1.", ""])
+        self.assertEqual(ttd(rows[1]), ["", "2."])
+        self.assertEqual(ttd(rows[19]), ["", "20."])
 
     def test_nama_berkas(self):
         self.assertEqual(dh.nama_berkas("Rapat: Pimpinan?", INFO),

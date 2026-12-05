@@ -3,7 +3,7 @@
 Kop (header) dan footer diambil utuh dari templat Word; isi badan dokumen diganti
 dengan lembar daftar hadir. Hanya pustaka standar Python (tanpa python-docx).
 
-Setiap halaman berdiri sendiri (judul, identitas kegiatan, tabel 25 baris), karena
+Setiap halaman berdiri sendiri (judul, identitas kegiatan, tabel 20 baris), karena
 lembar biasanya diedarkan terpisah selama rapat. Peserta yang diisi notulis mengisi
 baris teratas; sisanya baris kosong untuk peserta tambahan (minimal `MIN_KOSONG`).
 
@@ -32,9 +32,13 @@ KOP_BAWAAN = [
     ROOT / "skill" / "si-latat" / "assets" / "templat-kop-umbjm.docx",
 ]
 
-BARIS_PER_HALAMAN = 25
-MIN_KOSONG = 5          # baris kosong minimal untuk peserta tambahan
-LEBAR_KOLOM = (7, 38, 27, 28)   # NO. | NAMA | JABATAN | TANDA TANGAN (proporsi)
+BARIS_PER_HALAMAN = 20
+MIN_KOSONG = 5          # baris kosong minimal untuk peserta tambahan (jumlah halaman bawaan)
+MAKS_HALAMAN = 20
+# NO. | NAMA | JABATAN | TANDA TANGAN kiri | kanan (twip, dari lembar yang disetel pemilik)
+LEBAR_KOLOM = (581, 2817, 2693, 1702, 1833)
+TINGGI_BARIS = 567      # 1 cm: ruang tanda tangan; menyusut bila identitas kegiatan panjang
+TINGGI_KEPALA = 416
 TITIK = "." * 40
 
 # A4 polos: margin 2 cm, seperti templat berkop.
@@ -43,6 +47,7 @@ _A4 = {"w": 11906, "h": 16838, "top": 1134, "bottom": 1134, "left": 1134, "right
 _BARIS_TEKS = 276        # tinggi satu baris Times New Roman 12 pt, spasi 1 (twip)
 _KOP_PERKIRAAN = 1020    # tinggi kop di header (±1,8 cm), bila templat punya header
 _KAKI_PERKIRAAN = 850    # tinggi alamat di footer (±1,5 cm), bila templat punya footer
+_RUANG_AMAN = 150        # cadangan; disetel dengan uji Word (berkop, polos, judul panjang)
 
 
 class TemplatTidakSah(ValueError):
@@ -95,22 +100,16 @@ def _para(content: str, jc="left", left=0, hanging=0, tabs=(), break_before=Fals
             f'<w:jc w:val="{jc}"/></w:pPr>{content}</w:p>')
 
 
-def _sel(width: int, body: str, fill: str = "") -> str:
+def _sel(width: int, body: str, fill: str = "", span: int = 1) -> str:
     shade = f'<w:shd w:val="clear" w:color="auto" w:fill="{fill}"/>' if fill else ""
-    return (f'<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{shade}<w:vAlign w:val="center"/>'
+    grid = f'<w:gridSpan w:val="{span}"/>' if span > 1 else ""
+    return (f'<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{grid}{shade}<w:vAlign w:val="center"/>'
             f"</w:tcPr>{body}</w:tc>")
 
 
-def _ttd(no: int, width: int) -> str:
-    """Isi kolom tanda tangan zig-zag: nomor ganjil di kiri, genap di kanan."""
-    usable = width - 160
-    if no % 2:
-        return _para(_runs(f"{no}.\t", size=22), tabs=((int(usable * 0.55), "dot"),))
-    left = int(usable * 0.42)
-    return _para(_runs(f"{no}.\t", size=22), left=left, tabs=((usable, "dot"),))
-
-
 def _tabel(baris: list[tuple[int, str, str]], text_w: int, tinggi: int) -> str:
+    """Kolom TANDA TANGAN dibelah dua kotak: nomor ganjil di kotak kiri, genap di kanan,
+    supaya tiap orang mendapat kotak tanda tangan selebar mungkin tanpa saling menimpa."""
     tw = [round(text_w * w / sum(LEBAR_KOLOM)) for w in LEBAR_KOLOM]
     tw[-1] = text_w - sum(tw[:-1])
     garis = "".join(f'<w:{s} w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
@@ -119,16 +118,20 @@ def _tabel(baris: list[tuple[int, str, str]], text_w: int, tinggi: int) -> str:
            '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/>'
            '<w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'
            + "".join(f'<w:gridCol w:w="{w}"/>' for w in tw) + "</w:tblGrid>"]
-    kepala = ("NO.", "NAMA", "JABATAN", "TANDA TANGAN")
-    xml.append(f'<w:tr><w:trPr><w:tblHeader/><w:trHeight w:val="{tinggi}" w:hRule="atLeast"/></w:trPr>'
-               + "".join(_sel(tw[i], _para(_runs(k, bold=True), jc="center"), "E7E6E6")
-                         for i, k in enumerate(kepala)) + "</w:tr>")
+    kepala = [_sel(tw[i], _para(_runs(k, bold=True), jc="center"), "E7E6E6")
+              for i, k in enumerate(("NO.", "NAMA", "JABATAN"))]
+    kepala.append(_sel(tw[3] + tw[4], _para(_runs("TANDA TANGAN", bold=True), jc="center"),
+                       "E7E6E6", span=2))
+    xml.append(f'<w:tr><w:trPr><w:tblHeader/><w:trHeight w:val="{TINGGI_KEPALA}" w:hRule="atLeast"/>'
+               f'</w:trPr>{"".join(kepala)}</w:tr>')
     for no, nama, jabatan in baris:
+        nomor = _para(_runs(f"{no}.", size=22))
+        kiri, kanan = (nomor, _para("")) if no % 2 else (_para(""), nomor)
         xml.append(f'<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="{tinggi}" w:hRule="atLeast"/></w:trPr>'
                    + _sel(tw[0], _para(_runs(f"{no}.", size=22), jc="center"))
                    + _sel(tw[1], _para(_runs(nama, size=22)))
                    + _sel(tw[2], _para(_runs(jabatan, size=22)))
-                   + _sel(tw[3], _ttd(no, tw[3])) + "</w:tr>")
+                   + _sel(tw[3], kiri) + _sel(tw[4], kanan) + "</w:tr>")
     xml.append("</w:tbl>")
     return "".join(xml)
 
@@ -155,9 +158,22 @@ def identitas(info: dict) -> list[tuple[str, list[str]]]:
     return out
 
 
-def daftar_baris(participants: list[str], roles: dict) -> list[tuple[int, str, str]]:
+def halaman_minimum(n_nama: int) -> int:
+    """Halaman paling sedikit agar semua nama tertampung."""
+    return max(1, math.ceil(n_nama / BARIS_PER_HALAMAN))
+
+
+def halaman_bawaan(n_nama: int) -> int:
+    """Jumlah halaman awal: semua nama + minimal `MIN_KOSONG` baris kosong."""
+    return max(1, math.ceil((n_nama + MIN_KOSONG) / BARIS_PER_HALAMAN))
+
+
+def daftar_baris(participants: list[str], roles: dict,
+                 halaman: int | None = None) -> list[tuple[int, str, str]]:
     names = [p.strip() for p in participants if p.strip()]
-    halaman = max(1, math.ceil((len(names) + MIN_KOSONG) / BARIS_PER_HALAMAN))
+    if halaman is None:
+        halaman = halaman_bawaan(len(names))
+    halaman = min(max(int(halaman), halaman_minimum(len(names))), max(MAKS_HALAMAN, halaman_minimum(len(names))))
     out = []
     for i in range(halaman * BARIS_PER_HALAMAN):
         nama = names[i] if i < len(names) else ""
@@ -186,7 +202,8 @@ def _tata_letak(doc_xml: str, punya_kop: bool) -> dict:
     return lay
 
 
-def isi_dokumen(title: str, info: dict, participants: list[str], roles: dict, lay: dict) -> str:
+def isi_dokumen(title: str, info: dict, participants: list[str], roles: dict, lay: dict,
+                halaman: int | None = None) -> str:
     text_w = lay["w"] - lay["left"] - lay["right"]
     atas = max(lay["top"], lay["header"] + _KOP_PERKIRAAN) if lay["kop"] else lay["top"]
     bawah = max(lay["bottom"], lay["footer"] + _KAKI_PERKIRAAN) if lay["kaki"] else lay["bottom"]
@@ -195,15 +212,16 @@ def isi_dokumen(title: str, info: dict, participants: list[str], roles: dict, la
     kind = info.get("kind", "rapat")
     judul = judul_kegiatan(title, kind)
     fields = identitas(info)
-    baris_judul = 2 + math.ceil(len(judul) / 60)
+    lebar_judul = len(judul.replace(".", "")) + 0.35 * judul.count(".")   # titik itu sempit
+    baris_judul = 2 + math.ceil(lebar_judul / 42)
     baris_identitas = sum(len(v) for _, v in fields)
     blok = (baris_judul + baris_identitas + 1) * _BARIS_TEKS
-    # 25 baris + 1 kepala tabel; sisakan ruang aman agar tabel tidak meluber ke halaman berikut.
-    tinggi = int((tersedia - blok - 600) / (BARIS_PER_HALAMAN + 1))
-    tinggi = max(320, min(tinggi, 500))
+    # Tinggi baris 1 cm bila muat; menyusut agar 20 baris selalu tetap di satu halaman.
+    tinggi = int((tersedia - blok - TINGGI_KEPALA - _RUANG_AMAN) / BARIS_PER_HALAMAN)
+    tinggi = max(400, min(tinggi, TINGGI_BARIS))
 
     tab = 2000
-    semua = daftar_baris(participants, roles)
+    semua = daftar_baris(participants, roles, halaman)
     out = []
     for h in range(0, len(semua), BARIS_PER_HALAMAN):
         out.append(_para(_runs("DAFTAR HADIR", bold=True, underline=True), jc="center",
@@ -224,12 +242,13 @@ def isi_dokumen(title: str, info: dict, participants: list[str], roles: dict, la
 
 
 def buat_daftar_hadir(title: str, info: dict, participants: list[str], roles: dict,
-                      templat: Path | None) -> bytes:
+                      templat: Path | None, halaman: int | None = None) -> bytes:
     files = _baca_templat(templat) if templat else _docx_polos()
     doc = files["word/document.xml"].decode("utf-8")
     a = doc.index("<w:body>") + len("<w:body>")
     b = doc.rindex("<w:sectPr")
-    body = isi_dokumen(title, info, participants, roles, _tata_letak(doc, templat is not None))
+    body = isi_dokumen(title, info, participants, roles, _tata_letak(doc, templat is not None),
+                       halaman)
     files["word/document.xml"] = (doc[:a] + body + doc[b:]).encode("utf-8")
     buf = BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:

@@ -87,10 +87,15 @@
       <div class="attend-row">
         <div>
           <b>Daftar hadir</b>
-          <span class="hint">Lembar A4 siap cetak untuk diedarkan sebelum atau selama kegiatan: 25 baris per
+          <span class="hint">Lembar A4 siap cetak untuk diedarkan sebelum atau selama kegiatan: 20 baris per
             halaman, berisi daftar di atas (bila diisi) dan baris kosong untuk peserta tambahan.</span>
         </div>
-        <button id="btn-attendance" class="btn" type="button">⎙ Unduh daftar hadir (.docx)</button>
+        <div class="attend-actions">
+          <button id="btn-attendance" class="btn" type="button">⎙ Unduh daftar hadir (.docx)</button>
+          <label class="attend-pages">Halaman
+            <input id="in-pages" type="number" min="1" max="20" step="1" value="1">
+            <span id="pages-range" class="hint">nomor 1–20</span></label>
+        </div>
       </div>
       <span class="hint">Kop surat: <b id="kop-name">…</b> ·
         <a href="#" id="kop-change">ganti templat kop…</a><span id="kop-reset-wrap" hidden> ·

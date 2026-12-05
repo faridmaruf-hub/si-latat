@@ -35,6 +35,19 @@ DOWNLOADABLE = {OUTPUT_MD, OUTPUT_JSON, OUTPUT_PROMPT, "audio.wav", "session.jso
 app = FastAPI(title="Si Latat")
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 
+
+@app.middleware("http")
+async def no_stale_ui(request: Request, call_next):
+    """Tampilan (HTML/CSS/JS) selalu diperiksa ulang ke server (ETag, murah).
+
+    Tanpa ini WebView2 di aplikasi desktop menyimpan halaman lama dengan cache heuristik,
+    sehingga setelah pembaruan aplikasi tombol baru tidak muncul sampai Ctrl+F5.
+    """
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
 _models: Models | None = None
 SESSIONS: dict[str, Session] = {}
 JOBS: dict[str, dict] = {}
@@ -352,6 +365,7 @@ class AttendanceRequest(BaseModel):
     participants: list[str] = []
     info: dict = {}
     roles: dict[str, dict] = {}
+    pages: int | None = None     # jumlah halaman (20 baris/halaman); None = otomatis
 
 
 def kop_status() -> dict:
@@ -363,7 +377,8 @@ def kop_status() -> dict:
 def make_attendance(body: AttendanceRequest) -> dict:
     info = clean_info(body.info)
     tpl, _ = cari_templat(RECORDINGS)
-    data = buat_daftar_hadir(body.title, info, body.participants, clean_roles(body.roles), tpl)
+    data = buat_daftar_hadir(body.title, info, body.participants, clean_roles(body.roles), tpl,
+                             body.pages)
     token = secrets.token_urlsafe(12)
     if len(ATTENDANCE) > 20:
         ATTENDANCE.pop(next(iter(ATTENDANCE)))

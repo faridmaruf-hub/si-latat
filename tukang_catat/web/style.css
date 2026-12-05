@@ -204,7 +204,10 @@ label.inline select { display: inline-block; width: auto; margin: 0; padding: 5p
 .attend { border: 1px solid var(--line); border-radius: 8px; background: var(--strip);
   padding: 12px 14px; margin-bottom: 18px; font-size: 14px; }
 .attend-row { display: flex; gap: 14px; align-items: center; justify-content: space-between; }
-.attend-row .btn { flex: none; }
+.attend-actions { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.attend-pages { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 500; }
+.attend-pages input { width: 64px; margin: 0; padding: 4px 6px; }
+.attend-pages .hint { margin: 0; }
 .attend a { color: var(--accent); }
 details.advanced { margin-bottom: 18px; }
 details.advanced summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-bottom: 12px; }

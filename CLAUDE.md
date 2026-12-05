@@ -43,8 +43,9 @@ https://github.com/faridmaruf-hub (kaki halaman web, layar pembuka desktop, meta
   kemas giliran berbahasa sama ke jendela ≤28 dtk, kata dikembalikan ke giliran.
 - `tukang_catat/prompt.py`: susun prompt untuk Claude (data kegiatan, pembicara +
   jabatan, dokumen yang diminta, aturan ketelitian, transkrip) → `prompt-claude.md`.
-- `tukang_catat/daftar_hadir.py`: lembar daftar hadir .docx (A4, 25 baris/halaman, tiap halaman
-  berdiri sendiri, kolom tanda tangan zig-zag) dari data "Sesi baru". Kop: `<data>/templat-kop.docx`
+- `tukang_catat/daftar_hadir.py`: lembar daftar hadir .docx (A4, 20 baris/halaman setinggi 1 cm, tiap
+  halaman berdiri sendiri, TANDA TANGAN = dua kotak ganjil/genap, jumlah halaman dipilih di UI;
+  tinggi baris menyusut bila identitas panjang, dikalibrasi dengan Word) dari data "Sesi baru". Kop: `<data>/templat-kop.docx`
   (kustom, `PUT/DELETE /api/templat-kop`) → `tukang_catat/templat/kop-bawaan.docx` (dikemas saat
   build desktop, gitignored) atau templat skill → A4 polos. `POST /api/daftar-hadir` → url unduhan.
 - `tukang_catat/app.py`: FastAPI + WebSocket (pesan: biner audio float32 16 kHz;
@@ -115,5 +116,9 @@ node --check tukang_catat/web/app.js
 - Build Tauri di folder ber-tanda petik (`FARID MA'RUF`): `rc.exe` gagal membaca ikon
   (`RC2135 ... MA\'RUF`); `desktop/src-tauri/build.rs` menyalin ikon ke TEMP. `subst`
   tidak menolong (tauri-build meng-canonicalize jalur).
+- WebView2 (aplikasi desktop) menyimpan HTML/JS lama dengan cache heuristik bila server
+  tidak mengirim `Cache-Control`: setelah instal ulang, tombol baru tidak muncul sampai
+  Ctrl+F5. Middleware `no_stale_ui` di `app.py` memberi `no-cache` (revalidasi ETag) untuk
+  `/` dan `/static/`. Jangan dihapus.
 - Pengguna sering menjalankan aplikasinya sendiri di port 8765: jangan matikan
   prosesnya; ingatkan untuk menutup & membuka ulang setelah pembaruan.

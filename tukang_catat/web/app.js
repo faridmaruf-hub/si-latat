@@ -133,14 +133,38 @@ function attendMsg(text, isError = false) {
 }
 fetch("/api/templat-kop").then((r) => r.json()).then(showKop).catch(() => {});
 
+// Jumlah halaman (20 baris/halaman, sama dengan daftar_hadir.py): terisi otomatis dari
+// daftar peserta (+ minimal 5 baris kosong) sampai notulis mengubahnya sendiri; tidak
+// bisa di bawah jumlah yang dibutuhkan untuk memuat semua nama.
+const ROWS_PER_PAGE = 20, MIN_BLANK = 5, MAX_PAGES = 20;
+let pagesTouched = false;
+function syncPages() {
+  const n = readParticipants().length;
+  const min = Math.max(1, Math.ceil(n / ROWS_PER_PAGE));
+  const auto = Math.max(1, Math.ceil((n + MIN_BLANK) / ROWS_PER_PAGE));
+  const inp = $("in-pages");
+  inp.min = min;
+  inp.max = Math.max(MAX_PAGES, min);
+  let v = pagesTouched ? Number(inp.value) || auto : auto;
+  v = Math.min(Math.max(Math.round(v), min), Number(inp.max));
+  inp.value = v;
+  $("pages-range").textContent = `nomor 1–${v * ROWS_PER_PAGE}`;
+  return v;
+}
+$("in-participants").addEventListener("input", syncPages);
+$("in-pages").addEventListener("input", () => { pagesTouched = true; });
+$("in-pages").addEventListener("change", () => { pagesTouched = true; syncPages(); });
+syncPages();
+
 $("btn-attendance").addEventListener("click", async () => {
   const btn = $("btn-attendance");
   btn.disabled = true;
   try {
     const { title, participants, roles, info } = sessionBody();
+    const pages = syncPages();
     const res = await fetch("/api/daftar-hadir", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, participants, roles, info }),
+      body: JSON.stringify({ title, participants, roles, info, pages }),
     });
     if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
     const out = await res.json();
@@ -150,8 +174,9 @@ $("btn-attendance").addEventListener("click", async () => {
     a.click();
     a.remove();
     const n = participants.length;
-    attendMsg(n ? `Daftar hadir dibuat: ${n} nama terisi, sisanya baris kosong.`
-                : "Daftar hadir kosong dibuat (belum ada nama di daftar).");
+    const hal = `${pages} halaman (nomor 1–${pages * ROWS_PER_PAGE})`;
+    attendMsg(n ? `Daftar hadir dibuat: ${hal}, ${n} nama terisi, sisanya baris kosong.`
+                : `Daftar hadir kosong dibuat: ${hal}.`);
   } catch (err) {
     attendMsg("Gagal membuat daftar hadir: " + err.message, true);
   } finally {
