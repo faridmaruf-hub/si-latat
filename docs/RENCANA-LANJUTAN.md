@@ -197,7 +197,15 @@ sangat lama di komputer yang tertinggal hardware-nya. Urutan kerja yang disetuju
    setelah diperbarui (usul diterima pemilik). Rincian: `docs/APLIKASI-DESKTOP.md`, "Rilis &
    pembaruan otomatis". Rilis 0.2.0 = rilis pertama berpembaru, dipasang manual sekali.
    Kunci dibuat pemilik 11 Desember 2026 (`%USERPROFILE%\.tauri\si-latat.key`, kunci publik di
-   `tauri.conf.json`). Sisa: build `npm run rilis` (pemilik, butuh kata sandi), terbitkan setelah disetujui.
+   `tauri.conf.json`). Rilis v0.2.0 dan v0.2.1 terbit 11 Desember 2026 (build oleh pemilik,
+   `npm run rilis`). **Uji pembaruan nyata pertama berhasil** (komputer pengembang, 11 Desember
+   2026): 0.2.0 terpasang → tawaran 0.2.1 di layar pembuka → Perbarui sekarang → aplikasi menutup,
+   memasang, terbuka lagi sendiri; versi 0.2.1, kop tetap, 3 rekaman tersimpan utuh, tanpa
+   peringatan SmartScreen/antivirus. Belum: uji di komputer lain (Pak Alfi, menunggu waktunya),
+   terutama untuk antivirus dan jaringan kantor. Rekan biro dipasangi installer biro 0.2.1.
+   Temuan: pemasang NSIS tidak menghapus berkas lama yang tak ada di versi baru (kop-bawaan.docx
+   dari installer biro tetap tertinggal di folder aplikasi), jadi cadangan kop di Dokumen belum
+   benar-benar teruji lewat pembaruan.
 3. ✅ **Multitasking: jendela baru + antrean transkripsi** (11 Desember 2026).
    - Tombol **＋ Jendela baru** di bar atas: aplikasi desktop membuka jendela Si Latat lain
      (`window.open` ke alamat lokal → `buat_jendela` di lib.rs), di browser biasa jadi tab baru.
