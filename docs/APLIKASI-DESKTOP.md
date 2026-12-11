@@ -67,7 +67,8 @@ repo publik menghasilkan daftar hadir A4 polos, dan pengguna memasang kop sendir
 **ganti templat kop…** (tersimpan sebagai `Dokumen\Si Latat\templat-kop.docx`).
 
 Versi dinaikkan di `desktop/src-tauri/tauri.conf.json`, `desktop/src-tauri/Cargo.toml`,
-dan `desktop/package.json`.
+`desktop/package.json`, dan `tukang_catat/__init__.py` (ditampilkan di dialog Tentang;
+`tests/test_versi.py` gagal bila keempatnya tidak sama).
 
 ## Catatan
 

@@ -11,7 +11,10 @@ Pencatat, dan Penulis Surat), ditetapkan pemilik 4 Desember 2026, untuk pengguna
 & internal. Repo: `si-latat` (diganti 4 Desember 2026). Nama teknis tetap: paket `tukang_catat`, env
 `TUKANG_CATAT_*`. Skill Claude juga berganti nama: `skill/si-latat/` (name: si-latat).
 Kredit pembuat (wajib tampil di aplikasi): Farid Ma'ruf | faridmaruf.com |
-https://github.com/faridmaruf-hub (kaki halaman web, layar pembuka desktop, metadata installer).
+https://github.com/faridmaruf-hub, di dialog **Tentang** (tombol ⓘ kanan atas) dan metadata
+installer. Layar pembuka desktop cukup "© Farid Ma'ruf" (keputusan pemilik 11 Desember 2026).
+Dialog Tentang: "Untuk" = Biro Sekretariat Universitas · Universitas Muhammadiyah Banjarmasin
+(umbjm.ac.id); "Hak" menyebut lisensi MIT (repo publik), bukan "hak cipta dilindungi".
 
 ## Prinsip yang disepakati (jangan dilanggar tanpa bertanya)
 - **Gratis & privat**: tanpa API berbayar, tanpa hosting cloud; audio tidak

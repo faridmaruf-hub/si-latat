@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from . import __version__
 from .daftar_hadir import (KOP_KUSTOM, TemplatTidakSah, buat_daftar_hadir, cari_templat,
                            nama_berkas, periksa_templat)
 from .file_session import FileSession
@@ -71,6 +72,12 @@ def get_session(sid: str) -> Session:
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(WEB / "index.html")
+
+
+@app.get("/api/tentang")
+def tentang() -> dict:
+    """Versi aplikasi untuk dialog Tentang."""
+    return {"version": __version__}
 
 
 class NewSession(BaseModel):

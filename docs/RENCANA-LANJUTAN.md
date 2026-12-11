@@ -159,6 +159,41 @@ Teruji: pemasangan bersih ±35 dtk di komputer pengembang, server ikut mati saat
 aplikasi dimatikan paksa. Belum: uji pemilik di jendela aplikasi (izin mikrofon WebView2,
 audio tab/layar lewat getDisplayMedia, unduhan berkas), uji di komputer lain.
 
+## Pembaruan setelah distribusi internal (disepakati 11 Desember 2026)
+
+Si Latat sudah dipakai rekan di Biro Sekretariat Universitas. Keluhan utama: transkripsi
+sangat lama di komputer yang tertinggal hardware-nya. Urutan kerja yang disetujui pemilik:
+
+1. ✅ **Dialog Tentang** (tombol ⓘ kanan atas, meniru dialog About MIG Hub): versi (dari
+   `tukang_catat.__version__`, dijaga sama dengan versi installer oleh `tests/test_versi.py`),
+   deskripsi, dibuat oleh, untuk (Biro Sekretariat Universitas · UMBJM · umbjm.ac.id), hak
+   (lisensi MIT), dibuat dengan. Kredit di kaki halaman dihapus; layar pembuka desktop cukup
+   "© Farid Ma'ruf".
+2. **Resume / tahan putus.** Temuan di kode: sesi hanya di memori server (hilang dari aplikasi
+   saat ditutup); `audio.wav` baru punya kepala berkas yang benar saat rekaman ditutup normal
+   (mati di tengah jalan = WAV tampak 0 dtk, datanya masih ada); transkripsi tidak menyimpan
+   kemajuan. Rencana: sesi dimuat ulang dari disk saat aplikasi dibuka, kepala WAV diperbarui
+   berkala & diperbaiki otomatis, hasil transkripsi disimpan per jendela ≤28 dtk dan dilanjutkan
+   dari jendela terakhir. Ini fondasi untuk langkah 3 dan 4.
+3. **Daftar sesi + antrean transkripsi** (multitasking ala tab): beberapa sesi terbuka sekaligus
+   dengan statusnya; transkripsi dijalankan satu per satu lewat antrean (dua Whisper paralel di
+   laptop lemah sama-sama melambat dan makan RAM); rekam langsung tetap satu dalam satu waktu.
+4. **Transkripsi sambil merekam.** Giliran yang sudah final masuk antrean Whisper di latar
+   (prioritas rendah, thread dibatasi; perekaman selalu didahulukan). Kapan giliran dianggap
+   final: usul pemilik, menunggu sejumlah giliran baru (mis. 10) agar notulis tidak lagi
+   meng-override; disempurnakan: N giliran **atau** T menit (mis. 2), mana yang lebih dulu,
+   minimal lewat jangkauan mundur 20 dtk (sambutan panjang = 1 giliran, tanya-jawab cepat =
+   10 giliran dalam 30 dtk). Koreksi yang datang terlambat: kata (cap waktu Whisper) dibagi ulang
+   ke pembicara tanpa transkripsi ulang; bila batas bergeser jauh, potongan ditranskripsi ulang.
+   Ditambah pemilihan model otomatis sesuai `tools/cek_hardware.py`. Angka disetel lewat simulasi.
+5. **Komputer server biro** (masih ide; anggaran pembelian disetujui, spesifikasi belum diketahui,
+   katanya tidak terlalu kuat tapi bisa di-upgrade). Melonggarkan prinsip `127.0.0.1`: perlu
+   keputusan pemilik. Catatan penting: browser hanya mengizinkan mikrofon di `localhost`/HTTPS,
+   jadi klien tidak bisa sekadar membuka `http://<ip-server>`. Rancangan hibrida: tiap laptop
+   tetap merekam & mengoreksi sendiri, hanya transkripsi dikirim ke antrean server; server mati =
+   kembali ke transkripsi lokal. Saat komputernya datang, pemilik memberi spesifikasi lengkap dan
+   Claude menyusun rekomendasi rencana upgrade.
+
 ## Masukan dari pemilik proyek
 - **Notula & berita acara**: pemilik tidak punya contoh resmi dan meminta Claude
   **merancang** template-nya (3 Desember 2026). Rancangan diajukan ke pemilik

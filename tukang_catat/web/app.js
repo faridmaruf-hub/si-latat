@@ -49,6 +49,19 @@ $("btn-theme").addEventListener("click", () => {
 });
 applyThemeLabel();
 
+// ------------------------------------------------------------------ dialog Tentang
+$("btn-tentang").addEventListener("click", async () => {
+  $("tentang").showModal();
+  $("tentang").focus();  // fokus ke kotak, bukan tombol tutup (cincin fokus tidak perlu)
+  if ($("tentang-versi").textContent === "…") {
+    try { $("tentang-versi").textContent = (await (await fetch("/api/tentang")).json()).version; }
+    catch { $("tentang-versi").textContent = "?"; }
+  }
+});
+$("tentang-tutup").addEventListener("click", () => $("tentang").close());
+// Klik di luar kotak (pada latar gelap) menutup dialog; Esc sudah ditangani <dialog>.
+$("tentang").addEventListener("click", (e) => { if (e.target === $("tentang")) $("tentang").close(); });
+
 // -------------------------------------------------------------- persiapan
 $("in-threshold").addEventListener("input", (e) => {
   $("th-value").textContent = Number(e.target.value).toFixed(2);
@@ -527,7 +540,7 @@ function renameSpeaker(spk, anchor) {
 
 // --------------------------------------------------------------- keyboard
 document.addEventListener("keydown", (e) => {
-  if (!st.sid || typing()) return;
+  if (!st.sid || typing() || $("tentang").open) return;
   if (st.mode === "file" && !e.ctrlKey && !e.metaKey && !e.altKey) {
     if (e.key === " ") { e.preventDefault(); togglePlay(); return; }
     if (e.key === "ArrowLeft") { e.preventDefault(); seek($("audio").currentTime - 5); return; }

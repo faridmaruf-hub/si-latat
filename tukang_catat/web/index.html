@@ -21,6 +21,11 @@
     </div>
     <div class="top-actions">
       <button id="btn-theme" class="btn ghost" title="Ganti tema siang / malam"></button>
+      <button id="btn-tentang" class="btn ghost ikon" title="Tentang Si Latat" aria-label="Tentang Si Latat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="0.6" fill="currentColor"/>
+        </svg>
+      </button>
       <button id="btn-stop" class="btn danger" hidden>■ Berhenti</button>
     </div>
   </header>
@@ -217,12 +222,34 @@
     </div>
   </main>
 
-  <footer class="kredit">
-    <b>Si Latat</b> · Sistem Penyusun Laporan, Pencatat, dan Penulis Surat ·
-    dibuat oleh Farid Ma'ruf ·
-    <a href="https://faridmaruf.com" target="_blank" rel="noopener">faridmaruf.com</a> ·
-    <a href="https://github.com/faridmaruf-hub" target="_blank" rel="noopener">GitHub</a>
-  </footer>
+  <dialog id="tentang" class="tentang" aria-labelledby="tentang-judul" tabindex="-1">
+    <div class="tentang-kepala">
+      <img src="/static/ikon.png" alt="" width="32" height="32">
+      <h2 id="tentang-judul">Tentang Si Latat</h2>
+      <button id="tentang-tutup" class="tentang-tutup" title="Tutup" aria-label="Tutup">
+        <svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 2l8 8M10 2l-8 8"/></svg>
+      </button>
+    </div>
+    <div class="tentang-isi">
+      <p class="tentang-versi">Si Latat · Versi <span id="tentang-versi">…</span></p>
+      <p>Sistem Penyusun Laporan, Pencatat, dan Penulis Surat. Si Latat merekam rapat dan acara,
+        membedakan suara para pembicara dengan bantuan notulis, mentranskripsi rekaman di komputer
+        ini juga, lalu menyiapkan prompt agar Claude menyusun notula, berita acara, ringkasan
+        sambutan, rilis berita, dan unggahan media sosial. Gratis dan privat: audio tidak pernah
+        meninggalkan komputer.</p>
+      <h3>Dirancang dan dibuat oleh</h3>
+      <p><b>Farid Ma'ruf</b><br>
+        <a href="https://faridmaruf.com" target="_blank" rel="noopener">faridmaruf.com</a> ·
+        <a href="https://github.com/faridmaruf-hub" target="_blank" rel="noopener">github.com/faridmaruf-hub</a></p>
+      <h3>Untuk</h3>
+      <p>Biro Sekretariat Universitas · Universitas Muhammadiyah Banjarmasin<br>
+        <a href="https://umbjm.ac.id" target="_blank" rel="noopener">umbjm.ac.id</a></p>
+      <h3>Hak</h3>
+      <p>© 2026 Farid Ma'ruf. Kode sumber terbuka dengan
+        <a href="https://github.com/faridmaruf-hub/si-latat" target="_blank" rel="noopener">lisensi MIT</a>.</p>
+      <p class="tentang-teknik">Dibuat dengan Python, FastAPI, faster-whisper, sherpa-onnx, Tauri</p>
+    </div>
+  </dialog>
 
   <datalist id="names"></datalist>
   <script src="/static/app.js"></script>
