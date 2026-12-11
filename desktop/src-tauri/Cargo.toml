@@ -1,6 +1,6 @@
 [package]
 name = "tukang-catat"
-version = "0.2.0"
+version = "0.2.1"
 description = "Si Latat (Sistem Penyusun Laporan, Pencatat, dan Penulis Surat): pembungkus desktop"
 authors = ["Farid Ma'ruf <https://faridmaruf.com>"]
 homepage = "https://faridmaruf.com"

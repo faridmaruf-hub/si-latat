@@ -216,14 +216,17 @@ sangat lama di komputer yang tertinggal hardware-nya. Urutan kerja yang disetuju
      pembatalan; build debug desktop: jendela kedua terbuka, tautan luar tetap ke browser.
    - Catatan: di baterai, transkripsi jauh lebih lambat (uji 12 menit rekaman: ±250 dtk saat
      dicolok vs 550 dtk di baterai, kondisi lain tidak sama persis). Sarankan notulis mencolok charger.
-4. **Transkripsi sambil merekam.** Giliran yang sudah final masuk antrean Whisper di latar
-   (prioritas rendah, thread dibatasi; perekaman selalu didahulukan). Kapan giliran dianggap
-   final: usul pemilik, menunggu sejumlah giliran baru (mis. 10) agar notulis tidak lagi
-   meng-override; disempurnakan: N giliran **atau** T menit (mis. 2), mana yang lebih dulu,
-   minimal lewat jangkauan mundur 20 dtk (sambutan panjang = 1 giliran, tanya-jawab cepat =
-   10 giliran dalam 30 dtk). Koreksi yang datang terlambat: kata (cap waktu Whisper) dibagi ulang
-   ke pembicara tanpa transkripsi ulang; bila batas bergeser jauh, potongan ditranskripsi ulang.
-   Ditambah pemilihan model otomatis sesuai `tools/cek_hardware.py`. Angka disetel lewat simulasi.
+4. ✅ **Transkripsi sambil merekam** (11 Desember 2026, masuk 0.2.1). Pilihan di layar Sesi baru
+   (bawaan menyala, model diingat). Saat rekam langsung dimulai, antrean menjalankan pekerjaan
+   "ikuti" (`transcribe --ikuti`, `follow_session`): tiap 15 dtk, jendela yang seluruh gilirannya
+   final ditranskripsi ke checkpoint dengan model yang tetap termuat. Final = usul pemilik (10
+   potongan baru) ATAU 2 menit, dan selalu >= 25 dtk (`final_cutoff`); giliran & jendela terakhir
+   ditinggal karena masih bisa berubah. Setelah berhenti, "Mulai Transkripsi" menghentikan pekerjaan
+   ikuti (didahulukan di antrean) dan memakai ulang semua jendela itu. Audio kini dibaca per potongan
+   (`WavAudio`), tidak dimuat utuh. Uji nyata (6 menit audio, dipercepat 3x, model small): sisa
+   setelah rapat 45 dtk vs 67 dtk dari nol, teks 15/15 giliran identik. Pada waktu nyata, sisa
+   tinggal ekor beberapa menit terakhir.
+   Tambahan 0.2.1: tombol **Periksa pembaruan** + titik merah di ⓘ (lihat APLIKASI-DESKTOP.md).
 5. **Komputer server biro** (masih ide; anggaran pembelian disetujui, spesifikasi belum diketahui,
    katanya tidak terlalu kuat tapi bisa di-upgrade). **Use case diubah pemilik (11 Desember 2026):**
    server dibuka lewat browser di jaringan kantor dan hanya untuk pekerjaan tanpa rekaman (impor

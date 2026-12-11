@@ -85,12 +85,52 @@ def tentang() -> dict:
     return {"version": __version__}
 
 
+# Sama dengan endpoint pembaru aplikasi desktop (tauri.conf.json); bisa diganti untuk uji.
+PEMBARUAN_URL = os.environ.get(
+    "TUKANG_CATAT_PEMBARUAN_URL",
+    "https://github.com/faridmaruf-hub/si-latat/releases/latest/download/latest.json")
+LAYAR_PEMBUKA = os.environ.get("TUKANG_CATAT_LAYAR_PEMBUKA", "")   # diisi aplikasi desktop
+_PEMBARUAN: dict = {"t": 0.0, "data": None}
+
+
+def _versi(v: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
+
+
+@app.get("/api/pembaruan")
+def cek_pembaruan(paksa: bool = False) -> dict:
+    """Apakah ada versi baru di rilis GitHub? Hanya membaca latest.json (tanpa data apa pun
+    dari komputer ini). Hasil disimpan sejam agar pengecekan berkala tidak membebani."""
+    import time
+    import urllib.request
+
+    if paksa or time.time() - _PEMBARUAN["t"] > 3600 or _PEMBARUAN["data"] is None:
+        try:
+            req = urllib.request.Request(PEMBARUAN_URL, headers={"User-Agent": "Si-Latat"})
+            with urllib.request.urlopen(req, timeout=6) as r:
+                rilis = json.loads(r.read())
+            _PEMBARUAN["data"] = {"terbaru": str(rilis["version"]), "catatan": rilis.get("notes", "")}
+            _PEMBARUAN["t"] = time.time()
+        except Exception:  # noqa: BLE001
+            return {"sekarang": __version__, "ada": False, "galat": "Tidak bisa menghubungi server "
+                    "pembaruan. Periksa sambungan internet."}
+    d = _PEMBARUAN["data"]
+    ada = _versi(d["terbaru"]) > _versi(__version__)
+    return {"sekarang": __version__, "terbaru": d["terbaru"], "ada": ada,
+            "catatan": d["catatan"] if ada else "",
+            "perbarui_url": f"{LAYAR_PEMBUKA}?perbarui=1" if ada and LAYAR_PEMBUKA else None,
+            "halaman": "https://github.com/faridmaruf-hub/si-latat/releases/latest",
+            # Memperbarui menutup aplikasi: jangan selama ada rekaman di jendela mana pun.
+            "merekam": any(s.live and s.recording and WS_AKTIF.get(k) for k, s in SESSIONS.items())}
+
+
 class NewSession(BaseModel):
     title: str = ""
     participants: list[str] = []
     threshold: float = 0.65
     source: dict | None = None   # rekam langsung: None = mikrofon, {"type": "tab"} = audio tab
     info: dict = {}              # jenis kegiatan, tanggal, tempat, penyelenggara, ...
+    pratranskripsi: dict | None = None   # rekam langsung: {"model", "language"} = sambil merekam
     roles: dict[str, dict] = {}  # nama -> {"jabatan", "bagian"}
 
 
@@ -152,6 +192,15 @@ def create_session(body: NewSession) -> dict:
                    info=clean_info(body.info), roles=clean_roles(body.roles))
     if body.source and body.source.get("type") == "tab":
         sess.source = {"type": "tab"}
+    pra = body.pratranskripsi or {}
+    if pra.get("model") in MODELS_WHISPER:
+        lang = str(pra.get("language", "auto"))
+        sess.pratranskripsi = {"model": pra["model"],
+                               "language": lang if re.fullmatch(r"auto|[a-z]{2,3}", lang) else "auto"}
+        sess.save()
+        # Mulai mengikuti rekaman: menunggu giliran bila ada transkripsi lain yang sedang berjalan.
+        ANTREAN.tambah(sid, sess.dir, sess.pratranskripsi["model"],
+                       sess.pratranskripsi["language"], ikuti=True)
     SESSIONS[sid] = sess
     return {"sid": sid}
 
@@ -369,6 +418,8 @@ def make_prompt(sid: str, body: PromptRequest) -> dict:
 @app.get("/api/sessions/{sid}/transcribe")
 def transcribe_status(sid: str) -> dict:
     job = ANTREAN.status(sid)
+    if job and job.get("ikuti"):
+        job = None   # transkripsi sambil merekam: bagi pengguna, transkripsinya belum dimulai
     if job and job["status"] in ("queued", "running"):
         return job
     d = get_session(sid).dir
@@ -393,6 +444,8 @@ def _wav_seconds(path: Path) -> float:
 
 def _session_status(sid: str, d: Path, meta: dict) -> tuple[str, float | None]:
     sess, job, imp = SESSIONS.get(sid), ANTREAN.status(sid), IMPORTS.get(sid)
+    if job and job.get("ikuti"):
+        job = None
     if sess is not None and sess.recording:
         return "merekam", None
     if imp and imp["status"] == "running":

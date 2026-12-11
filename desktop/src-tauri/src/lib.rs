@@ -553,7 +553,13 @@ fn mulai(app: AppHandle) -> Result<String, String> {
   let port = pilih_port()?;
   let log = fs::File::create(l.log_server()).map_err(|e| e.to_string())?;
 
+  // Alamat layar pembuka: tombol "Perbarui sekarang" di halaman aplikasi kembali ke sini.
+  let asal = app.get_webview_window("main").and_then(|w| w.url().ok());
   let mut cmd = Command::new(l.python());
+  if let Some(mut u) = asal.clone() {
+    u.set_query(None);
+    cmd.env("TUKANG_CATAT_LAYAR_PEMBUKA", u.as_str());
+  }
   cmd
     .arg(l.sumber.join("run.py"))
     .args(["--no-browser", "--port", &port.to_string()])
@@ -590,8 +596,8 @@ fn mulai(app: AppHandle) -> Result<String, String> {
   }
 
   let url = format!("http://127.0.0.1:{port}/");
-  if let Some(w) = app.get_webview_window("main") {
-    *st.asal.lock().unwrap() = w.url().ok();
+  if asal.is_some() {
+    *st.asal.lock().unwrap() = asal;
   }
   *st.server.lock().unwrap() = Some((child, url.clone()));
   perbarui_ytdlp(&app, &l);

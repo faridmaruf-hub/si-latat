@@ -59,6 +59,53 @@ $("btn-tentang").addEventListener("click", async () => {
   }
 });
 $("tentang-tutup").addEventListener("click", () => $("tentang").close());
+
+// ------------------------------------------------------------------ pembaruan
+// Tampilkan hasil pengecekan; titik merah di tombol ⓘ bila ada versi baru.
+function showUpdate(r) {
+  $("pb-titik").hidden = !r.ada;
+  $("btn-tentang").title = r.ada ? `Si Latat ${r.terbaru} tersedia` : "Tentang Si Latat";
+  if (r.galat) return ($("pb-status").textContent = r.galat);
+  $("pb-status").textContent = r.ada
+    ? `Versi ${r.terbaru} tersedia (Anda memakai ${r.sekarang}). Rekaman, transkrip, kop surat, dan pengaturan tidak tersentuh.`
+    : `Si Latat sudah versi terbaru (${r.sekarang}).`;
+  $("pb-catatan").textContent = r.catatan || "";
+  $("pb-catatan").hidden = !r.catatan;
+  const b = $("btn-perbarui");
+  b.hidden = !r.ada;
+  if (r.perbarui_url) {
+    b.href = r.perbarui_url;          // aplikasi desktop: kembali ke layar pembuka, lalu memperbarui
+    b.textContent = "Perbarui sekarang";
+    b.removeAttribute("target");
+  } else {
+    b.href = r.halaman;               // browser biasa / versi portable: halaman unduhan
+    b.textContent = "Buka halaman unduhan";
+    b.target = "_blank";
+  }
+}
+async function checkUpdate(force = false) {
+  try { showUpdate(await (await fetch(`/api/pembaruan${force ? "?paksa=true" : ""}`)).json()); } catch {}
+}
+$("btn-cek-pb").addEventListener("click", async () => {
+  $("btn-cek-pb").disabled = true;
+  $("pb-status").textContent = "Memeriksa…";
+  await checkUpdate(true);
+  $("btn-cek-pb").disabled = false;
+});
+$("btn-perbarui").addEventListener("click", async (e) => {
+  if (!$("btn-perbarui").href.includes("perbarui=1")) return;   // halaman unduhan: biarkan
+  e.preventDefault();
+  const r = await (await fetch("/api/pembaruan")).json();
+  if (r.merekam) {
+    $("pb-status").textContent = "Ada rekaman yang sedang berjalan (di jendela ini atau jendela lain). " +
+      "Memperbarui akan menutup Si Latat, jadi hentikan rekaman dulu.";
+    return;
+  }
+  location.href = $("btn-perbarui").href;
+});
+// Diam-diam: 30 dtk setelah dibuka, lalu tiap 6 jam (server menyimpan hasilnya sejam).
+setTimeout(checkUpdate, 30000);
+setInterval(checkUpdate, 6 * 3600 * 1000);
 // Klik di luar kotak (pada latar gelap) menutup dialog; Esc sudah ditangani <dialog>.
 $("tentang").addEventListener("click", (e) => { if (e.target === $("tentang")) $("tentang").close(); });
 
@@ -100,6 +147,17 @@ const sessionBody = () => ({
   title: $("in-title").value, participants: readParticipants(), roles: readRoles(),
   info: readInfo(), threshold: Number($("in-threshold").value),
 });
+// Transkripsi sambil merekam: pilihan diingat di komputer ini.
+$("in-pra").checked = localStorage.getItem("pra") !== "0";
+$("in-pra-model").value = localStorage.getItem("pra-model") || "large-v3-turbo";
+$("in-pra-model").disabled = !$("in-pra").checked;
+$("in-pra").addEventListener("change", () => {
+  localStorage.setItem("pra", $("in-pra").checked ? "1" : "0");
+  $("in-pra-model").disabled = !$("in-pra").checked;
+});
+$("in-pra-model").addEventListener("change", () => localStorage.setItem("pra-model", $("in-pra-model").value));
+const praBody = () => ($("in-pra").checked
+  ? { pratranskripsi: { model: $("in-pra-model").value, language: "auto" } } : {});
 
 function setKind(kind) {
   st.kind = kind;
@@ -281,7 +339,7 @@ $("btn-start").addEventListener("click", async () => {
     st.participants = readParticipants();
     const res = await fetch("/api/sessions", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...sessionBody(),
+      body: JSON.stringify({ ...sessionBody(), ...praBody(),
                              source: liveSource() === "tab" ? { type: "tab" } : null }),
     });
     if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
@@ -390,6 +448,7 @@ function handle(msg) {
       st.speakers = msg.speakers;
       st.info = msg.info || {};
       st.roles = msg.roles || {};
+      st.pra = msg.pratranskripsi || null;
       st.kind = st.info.kind || st.kind;
       st.participants = msg.participants;
       st.canUndo = msg.can_undo;
@@ -724,6 +783,12 @@ $("btn-stop").addEventListener("click", () => {
   $("btn-stop").hidden = true;
   $("vu-fill").style.width = "100%";
   $("transcribe-panel").hidden = false;
+  if (st.pra) {
+    const m = $("in-model");
+    if ([...m.options].some((o) => o.value === st.pra.model)) m.value = st.pra.model;
+    // Proses latar menyelesaikan jendela yang sedang dikerjakan; status dibaca sesaat kemudian.
+    setTimeout(restoreTranscribeState, 1500);
+  }
 });
 
 // ------------------------------------------------------------ transkripsi
@@ -803,8 +868,11 @@ async function restoreTranscribeState() {
     $("btn-transcribe").textContent = "Lanjutkan transkripsi";
     $("progress").hidden = false;
     $("progress-fill").style.width = Math.round(job.partial.progress * 100) + "%";
-    $("progress-msg").textContent = `Transkripsi sebelumnya terhenti di ${Math.round(job.partial.progress * 100)}% ` +
-      `(model ${job.partial.model}). Bagian yang sudah selesai tidak diulang.`;
+    $("progress-msg").textContent = st.pra
+      ? `Selama rekaman, sekitar ${Math.round(job.partial.progress * 100)}% sudah ditranskripsi ` +
+        `(model ${job.partial.model}). Tekan tombol di atas untuk menyelesaikan sisanya.`
+      : `Transkripsi sebelumnya terhenti di ${Math.round(job.partial.progress * 100)}% ` +
+        `(model ${job.partial.model}). Bagian yang sudah selesai tidak diulang.`;
   }
   if (job.has_transcript && !job.partial) {
     showTranscriptDone("Transkrip sudah ada. Transkripsi ulang hanya memproses bagian yang berubah.");
@@ -818,7 +886,7 @@ const SAVED_SHOW = 6;
 const pct = (p) => `${Math.round((p || 0) * 100)}%`;
 const SAVED_STATUS = {
   "selesai": (s) => ["Transkrip selesai", "ok"],
-  "transkripsi terhenti": (s) => [`Transkripsi terhenti ${pct(s.progress)}`, "warn"],
+  "transkripsi terhenti": (s) => [`Transkripsi belum selesai ${pct(s.progress)}`, "warn"],
   "terputus": (s) => ["Rekaman terputus", "warn"],
   "belum dianalisis": (s) => ["Belum dianalisis", "warn"],
   "belum ditranskripsi": (s) => ["Belum ditranskripsi", ""],

@@ -80,6 +80,13 @@ installer NSIS mode *passive*, buka lagi) atau **Nanti saja**. Versi portable (b
 `resources/PORTABLE`) hanya diberi tombol ke halaman unduhan. Versi pertama yang membawa fitur
 ini (0.2.0) harus dipasang manual sekali di setiap komputer.
 
+Di halaman aplikasi, dialog **Tentang (ⓘ)** punya tombol **Periksa pembaruan** (server membaca
+`latest.json` yang sama, `/api/pembaruan`, disimpan sejam) dan titik merah di tombol ⓘ bila ada
+versi baru (dicek diam-diam 30 dtk setelah dibuka lalu tiap 6 jam). **Perbarui sekarang** membawa
+jendela ke layar pembuka (`?perbarui=1`, alamatnya diteruskan Rust lewat
+`TUKANG_CATAT_LAYAR_PEMBUKA`) yang menjalankan pembaruan yang sama; ditahan selama ada rekam
+langsung di jendela mana pun, karena memperbarui menutup aplikasi.
+
 **Kunci tanda tangan.** Installer diberi tanda tangan dengan kunci rahasia milik pemilik; kunci
 publiknya ada di `tauri.conf.json` (`plugins.updater.pubkey`). Paket yang tanda tangannya tidak
 cocok ditolak (diuji: paket yang diubah 1 byte ditolak). Kunci rahasia tidak pernah masuk repo

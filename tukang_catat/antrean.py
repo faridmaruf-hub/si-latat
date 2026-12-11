@@ -11,6 +11,10 @@ terpisah: membatalkan = mematikan prosesnya (kemajuan tetap tersimpan di checkpo
 model dilepas setelah selesai.
 
 Status pekerjaan: queued (menunggu giliran) → running → done | error | cancelled.
+
+Pekerjaan "ikuti" (transkripsi sambil merekam) menempati giliran selama rekaman berjalan dan
+mengisi checkpoint. Bila transkripsi biasa diminta untuk sesi yang sama, pekerjaan ikuti
+dihentikan (paling banyak satu jendela terbuang) dan transkripsi biasa didahulukan.
 """
 
 from __future__ import annotations
@@ -24,12 +28,13 @@ from collections.abc import Callable
 from pathlib import Path
 
 LOG = "transkripsi.log"
-Perintah = Callable[[Path, str, str], list[str]]
+Perintah = Callable[[Path, str, str, bool], list[str]]
 
 
-def perintah_whisper(session_dir: Path, model: str, language: str) -> list[str]:
+def perintah_whisper(session_dir: Path, model: str, language: str, ikuti: bool = False) -> list[str]:
     return [sys.executable, "-m", "tukang_catat.transcribe", str(session_dir),
-            "--model", model, "--language", language, "--progress-json"]
+            "--model", model, "--language", language, "--progress-json",
+            *(["--ikuti"] if ikuti else [])]
 
 
 def _tanpa_jendela() -> dict:
@@ -62,14 +67,30 @@ class AntreanTranskripsi:
         self._pekerja: threading.Thread | None = None
 
     # ------------------------------------------------------------ dipakai server
-    def tambah(self, sid: str, session_dir: Path, model: str, language: str) -> dict:
+    def tambah(self, sid: str, session_dir: Path, model: str, language: str,
+               ikuti: bool = False) -> dict:
         with self._kunci:
             job = self.jobs.get(sid)
+            depan = False
             if job and job["status"] in ("queued", "running"):
-                return self.status(sid)
+                if ikuti or not job.get("ikuti"):
+                    return self.status(sid)
+                # Transkripsi biasa menggantikan "ikuti" yang masih berjalan / antre.
+                if job["status"] == "queued":
+                    self._antre.remove(sid)
+                else:
+                    job["batal"] = True
+                    proc = self._proses.get(sid)
+                    if proc and proc.poll() is None:
+                        proc.terminate()
+                    depan = True
             self.jobs[sid] = {"status": "queued", "progress": 0.0, "message": "", "error": None,
-                              "dir": session_dir, "model": model, "language": language}
-            self._antre.append(sid)
+                              "dir": session_dir, "model": model, "language": language,
+                              "ikuti": ikuti}
+            if depan:
+                self._antre.insert(0, sid)
+            else:
+                self._antre.append(sid)
             if self._pekerja is None:
                 self._pekerja = threading.Thread(target=self._kerja, daemon=True)
                 self._pekerja.start()
@@ -81,7 +102,7 @@ class AntreanTranskripsi:
             job = self.jobs.get(sid)
             if job is None:
                 return None
-            out = {k: v for k, v in job.items() if k not in ("dir", "language")}
+            out = {k: v for k, v in job.items() if k not in ("dir", "language", "batal")}
             if job["status"] == "queued":
                 depan = self._antre.index(sid) if sid in self._antre else 0
                 berjalan = 1 if self._berjalan else 0
@@ -141,7 +162,7 @@ class AntreanTranskripsi:
         d: Path = job["dir"]
         with open(d / LOG, "w", encoding="utf-8") as log:
             proc = subprocess.Popen(
-                self.perintah(d, job["model"], job["language"]), cwd=self.cwd,
+                self.perintah(d, job["model"], job["language"], job["ikuti"]), cwd=self.cwd,
                 stdout=subprocess.PIPE, stderr=log, text=True, encoding="utf-8", errors="replace",
                 env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"},
                 **_tanpa_jendela())

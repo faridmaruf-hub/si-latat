@@ -26,8 +26,8 @@ with open(d.parent / "urutan.txt", "a") as f:
 """
 
 
-def perintah_palsu(d, model, language):
-    return [sys.executable, "-c", PALSU, str(d), model]
+def perintah_palsu(d, model, language, ikuti=False):
+    return [sys.executable, "-c", PALSU, str(d), "lama" if ikuti else model]
 
 
 def tunggu(antrean, sid, status, batas=20.0):
@@ -85,6 +85,21 @@ class TestAntrean(unittest.TestCase):
         # Setelah dibatalkan, boleh diantrekan lagi.
         self.assertEqual(self.q.tambah("a", a, "biasa", "id")["status"], "queued")
         tunggu(self.q, "a", ("done",))
+
+    def test_transkripsi_biasa_menggantikan_ikuti(self):
+        a, b = self.sesi("a"), self.sesi("b")
+        self.q.tambah("a", a, "biasa", "id", ikuti=True)       # sambil merekam rapat A
+        tunggu(self.q, "a", ("running",))
+        self.q.tambah("b", b, "biasa", "id")                   # rapat B antre di belakangnya
+        self.assertEqual(self.q.tambah("a", a, "biasa", "id", ikuti=True)["status"], "running")
+        job = self.q.tambah("a", a, "biasa", "id")             # rekaman A selesai: transkripsi penuh
+        self.assertFalse(job["ikuti"])
+        self.assertEqual(job["status"], "queued")
+        self.assertEqual(self.q._antre[0], "a")                # didahulukan dari B
+        tunggu(self.q, "a", ("done",))
+        tunggu(self.q, "b", ("done",))
+        baris = [x.split()[:2] for x in (self.root / "urutan.txt").read_text().split("\n") if x]
+        self.assertEqual(baris[-4:], [["mulai", "a"], ["selesai", "a"], ["mulai", "b"], ["selesai", "b"]])
 
     def test_galat_terbaca(self):
         a = self.sesi("a")

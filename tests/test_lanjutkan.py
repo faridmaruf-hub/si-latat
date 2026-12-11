@@ -46,6 +46,21 @@ def folder_sesi(root: Path, sid: str = "20261211-090000", **meta) -> Path:
     return d
 
 
+class TestPotonganFinal(unittest.TestCase):
+    def test_aturan(self):
+        from tukang_catat.transcribe import final_cutoff
+        segs = [{"start": i * 3.0, "end": i * 3.0 + 2.0} for i in range(20)]   # tanya-jawab cepat
+        # now = 60: potongan ke-9 (berakhir 29) punya 10 potongan sesudahnya dan umur 31 dtk.
+        self.assertEqual(final_cutoff(segs, 60.0), 29.0)
+        # Terlalu baru (< 25 dtk) tidak pernah final, walau sudah 10 potongan sesudahnya.
+        self.assertIsNone(final_cutoff(segs[:12], 26.0))   # potongan pertama baru 24 dtk
+        # Sambutan panjang: sedikit potongan, final karena waktunya (>= 120 dtk).
+        pidato = [{"start": 0.0, "end": 11.5}, {"start": 12.0, "end": 23.5}]
+        self.assertIsNone(final_cutoff(pidato, 100.0))
+        self.assertEqual(final_cutoff(pidato, 150.0), 23.5)
+        self.assertIsNone(final_cutoff([], 500.0))
+
+
 class TestBukaUlang(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
@@ -177,6 +192,23 @@ class TestLanjutkanTranskripsi(unittest.TestCase):
         # Model lain = hasil lain: semua jendela ditranskripsi lagi.
         transcribe_session(d, "medium", "id")
         self.assertEqual(FakeWhisper.calls, total_windows)
+
+    def test_sambil_merekam_lalu_selesaikan(self):
+        from tukang_catat.transcribe import follow_session
+        d = folder_sesi(self.root, recording=False, duration=300.0)
+        # Rekaman berhenti: follow_session memproses sekali lalu keluar. 12 giliran à 8 dtk →
+        # 4 jendela; giliran & jendela terakhir sengaja ditinggal (masih bisa berubah).
+        n = follow_session(d, "small", "id", selang=0)
+        self.assertEqual(n, 3)
+        self.assertEqual(FakeWhisper.calls, 3)
+        partial = read_checkpoint(d)
+        self.assertEqual(partial["model"], "small")
+        FakeWhisper.calls = 0
+        transcribe_session(d, "small", "id")
+        self.assertEqual(FakeWhisper.calls, 1)   # tinggal jendela terakhir
+        turns = json.loads((d / "transkrip.json").read_text(encoding="utf-8"))["turns"]
+        self.assertEqual(len(turns), 12)
+        self.assertTrue(all(t["text"] for t in turns))
 
     def test_deteksi_bahasa_disimpan(self):
         d = folder_sesi(self.root)

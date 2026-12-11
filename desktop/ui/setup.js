@@ -189,7 +189,15 @@ $("f-rekaman").addEventListener("click", (e) => { e.preventDefault(); invoke("bu
 $("f-data").addEventListener("click", (e) => { e.preventDefault(); invoke("buka_folder", { jenis: "data" }); });
 
 // ---- mulai
-if (new URLSearchParams(location.search).has("berhenti")) {
+if (new URLSearchParams(location.search).has("perbarui")) {
+  // Dari tombol "Perbarui sekarang" di dialog Tentang: server sudah menyala.
+  invoke("status").then(isiKaki).catch(() => {});
+  tawarkanPembaruan().then((ada) => {
+    if (ada) return;
+    tunggu("Si Latat sudah versi terbaru. Kembali ke aplikasi…");
+    setTimeout(nyalakan, 1500);
+  });
+} else if (new URLSearchParams(location.search).has("berhenti")) {
   invoke("status").then(isiKaki).catch(() => {});
   $("berhenti-log").textContent = "Lihat server.log di folder komponen & log untuk rinciannya.";
   tampil("v-berhenti");

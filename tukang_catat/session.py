@@ -129,6 +129,8 @@ class Session:
         self.sid = sid
         self.live = live
         self.source: dict | None = None   # asal rekaman (file / YouTube) untuk mode impor
+        # Transkripsi sambil merekam: {"model", "language"} atau None (lihat antrean.py)
+        self.pratranskripsi: dict | None = None
         # Data kegiatan untuk dokumen: jenis (rapat/acara), tanggal, tempat, dll.
         self.info: dict = dict(info or {})
         # Jabatan & bagian acara per nama peserta: {"Bu Rina": {"jabatan": ..., "bagian": ...}}
@@ -618,6 +620,7 @@ class Session:
             "recording": self.recording,
             "mode": "live" if self.live else "file",
             "source": self.source,
+            "pratranskripsi": self.pratranskripsi,
             "info": self.info,
             "roles": self.roles,
             "duration": round(self.now, 1),

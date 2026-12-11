@@ -48,6 +48,8 @@ Dialog Tentang: "Untuk" = Biro Sekretariat Universitas · Universitas Muhammadiy
 - `tukang_catat/antrean.py`: antrean transkripsi (satu per satu, proses terpisah, batal); server
   naik ke AboveNormal selama rekam langsung. Satu rekam langsung pada satu waktu; "＋ Jendela baru"
   membuka jendela Si Latat lain (sesi paralel).
+- Transkripsi sambil merekam: `transcribe.follow_session` (pekerjaan "ikuti" di antrean) mengisi
+  checkpoint selama rapat; aturan potongan final di `final_cutoff` (FINAL_SEGMEN/DETIK/MIN_DETIK).
 - `tukang_catat/transcribe.py`: deteksi bahasa per giliran (Whisper `tiny`),
   kemas giliran berbahasa sama ke jendela ≤28 dtk, kata dikembalikan ke giliran.
 - `tukang_catat/prompt.py`: susun prompt untuk Claude (data kegiatan, pembicara +

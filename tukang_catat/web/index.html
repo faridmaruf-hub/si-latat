@@ -23,6 +23,7 @@
       <button id="btn-window" class="btn ghost" title="Buka sesi lain di jendela baru, mis. merekam rapat berikutnya sementara transkripsi rapat sebelumnya berjalan">＋ Jendela baru</button>
       <button id="btn-theme" class="btn ghost" title="Ganti tema siang / malam"></button>
       <button id="btn-tentang" class="btn ghost ikon" title="Tentang Si Latat" aria-label="Tentang Si Latat">
+        <span id="pb-titik" class="pb-titik" hidden></span>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
           <circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="0.6" fill="currentColor"/>
         </svg>
@@ -47,6 +48,17 @@
           <span class="hint">siaran live (YouTube, Facebook), Zoom/Meet di browser. Browser akan
             menanyakan tab mana: centang <b>"Bagikan audio tab"</b>. Untuk aplikasi Zoom desktop pilih
             "Seluruh layar" + "Bagikan audio sistem" (khusus Windows).</span></label>
+      </div>
+      <div class="pra">
+        <label class="inline"><input type="checkbox" id="in-pra" checked> Transkripsi sambil merekam</label>
+        <select id="in-pra-model" aria-label="Model transkripsi">
+          <option value="large-v3-turbo">large-v3-turbo: akurat (disarankan)</option>
+          <option value="small">small: cepat, untuk komputer lambat</option>
+          <option value="medium">medium</option>
+        </select>
+        <span class="hint">Bagian rapat yang sudah lewat ditranskripsi di latar selama rekaman berjalan,
+          jadi setelah rapat tinggal sisanya. Rekaman selalu didahulukan; bila komputer kewalahan,
+          transkripsi hanya tertinggal, rekaman tidak terganggu.</span>
       </div>
     </div>
     <div id="import-source" hidden>
@@ -257,6 +269,13 @@
       <h3>Hak</h3>
       <p>© 2026 Farid Ma'ruf. Kode sumber terbuka dengan
         <a href="https://github.com/faridmaruf-hub/si-latat" target="_blank" rel="noopener">lisensi MIT</a>.</p>
+      <h3>Pembaruan</h3>
+      <p id="pb-status">Si Latat memeriksa versi baru setiap kali dibuka.</p>
+      <pre id="pb-catatan" class="pb-catatan" hidden></pre>
+      <p class="pb-aksi">
+        <button id="btn-cek-pb" class="btn">Periksa pembaruan</button>
+        <a id="btn-perbarui" class="btn primary" hidden>Perbarui sekarang</a>
+      </p>
       <p class="tentang-teknik">Dibuat dengan Python, FastAPI, faster-whisper, sherpa-onnx, Tauri</p>
     </div>
   </dialog>

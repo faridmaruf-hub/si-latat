@@ -140,6 +140,7 @@ class FileSession(Session):
         sess.started_at = meta.get("started_at", sess.started_at)
         sess.participants = [p for p in meta.get("participants", []) if str(p).strip()]
         sess.from_live = meta.get("mode") == "live" or bool(meta.get("rekam_langsung"))
+        sess.pratranskripsi = meta.get("pratranskripsi")
         if not meta or (meta.get("mode") == "file" and not meta.get("analyzed")):
             sess.analyze(progress)
             return sess
