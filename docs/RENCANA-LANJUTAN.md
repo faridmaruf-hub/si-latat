@@ -189,6 +189,15 @@ sangat lama di komputer yang tertinggal hardware-nya. Urutan kerja yang disetuju
    utuh, pembicara tersimpan s.d. 27,2 dtk, setelah dibuka dipulihkan s.d. 37,5 dtk. Transkripsi
    rekaman 12 menit dimatikan di 45% (bagian 11/28) → dilanjutkan dari bagian 12. Uji unit:
    `tests/test_lanjutkan.py` (Whisper palsu yang "mati" di tengah jalan).
+2b. 🟡 **Pembaruan otomatis** (11 Desember 2026, disetujui; menunggu kunci tanda tangan pemilik).
+   Jalur GitHub Releases (pemilik setuju aplikasi menghubungi GitHub hanya untuk cek versi).
+   Layar pembuka menawarkan versi baru; paket diperiksa tanda tangannya (uji: paket diubah 1 byte
+   ditolak). Satu rilis, dua installer: publik tanpa kop (GitHub, portofolio, sumber pembaruan) dan
+   biro berkop untuk pemasangan pertama; kop disalin ke Dokumen\Si Latat sehingga bertahan
+   setelah diperbarui (usul diterima pemilik). Rincian: `docs/APLIKASI-DESKTOP.md`, "Rilis &
+   pembaruan otomatis". Rilis 0.2.0 = rilis pertama berpembaru, dipasang manual sekali.
+   Sisa: pemilik membuat kunci, kunci publik masuk `tauri.conf.json` (sekarang kunci UJI),
+   build `npm run rilis`, terbitkan setelah disetujui.
 3. **Daftar sesi + antrean transkripsi** (multitasking ala tab): beberapa sesi terbuka sekaligus
    dengan statusnya; transkripsi dijalankan satu per satu lewat antrean (dua Whisper paralel di
    laptop lemah sama-sama melambat dan makan RAM); rekam langsung tetap satu dalam satu waktu.
@@ -201,7 +210,13 @@ sangat lama di komputer yang tertinggal hardware-nya. Urutan kerja yang disetuju
    ke pembicara tanpa transkripsi ulang; bila batas bergeser jauh, potongan ditranskripsi ulang.
    Ditambah pemilihan model otomatis sesuai `tools/cek_hardware.py`. Angka disetel lewat simulasi.
 5. **Komputer server biro** (masih ide; anggaran pembelian disetujui, spesifikasi belum diketahui,
-   katanya tidak terlalu kuat tapi bisa di-upgrade). Melonggarkan prinsip `127.0.0.1`: perlu
+   katanya tidak terlalu kuat tapi bisa di-upgrade). **Use case diubah pemilik (11 Desember 2026):**
+   server dibuka lewat browser di jaringan kantor dan hanya untuk pekerjaan tanpa rekaman (impor
+   berkas/YouTube, transkripsi, prompt); perekaman tetap di laptop masing-masing (jadi masalah izin
+   mikrofon hilang). Saat server mati, tampil pesan "Si Latat sedang tidur: mungkin sedang bukan jam
+   kerja, mati lampu, atau sekadar ingin istirahat". Karena halaman dari server yang mati tidak bisa
+   tampil, pintu masuknya di Si Latat lokal (tombol "Si Latat Biro" yang memeriksa server dulu).
+   Perlu dirancang: pemisahan sesi antarpengguna (cukup nama), antrean, unggah berkas besar. Melonggarkan prinsip `127.0.0.1`: perlu
    keputusan pemilik. Catatan penting: browser hanya mengizinkan mikrofon di `localhost`/HTTPS,
    jadi klien tidak bisa sekadar membuka `http://<ip-server>`. Rancangan hibrida: tiap laptop
    tetap merekam & mengoreksi sendiri, hanya transkripsi dikirim ke antrean server; server mati =

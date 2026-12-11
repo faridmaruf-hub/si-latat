@@ -1,6 +1,6 @@
 {
   "name": "tukang-catat-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Pembungkus desktop (Tauri) untuk Si Latat",
   "scripts": {
@@ -8,7 +8,8 @@
     "tauri": "tauri",
     "dev": "tauri dev",
     "build": "tauri build",
-    "build:portable": "node scripts/build-portable.mjs"
+    "build:portable": "node scripts/build-portable.mjs",
+    "rilis": "node scripts/rilis.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.11.4"

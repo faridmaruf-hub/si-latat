@@ -10,8 +10,14 @@ baris teratas; sisanya baris kosong untuk peserta tambahan (minimal `MIN_KOSONG`
 Urutan templat kop:
   1. kustom: `<folder data>/templat-kop.docx` (diganti pengguna dari aplikasi);
   2. bawaan: `tukang_catat/templat/kop-bawaan.docx` (ikut dikemas saat build aplikasi
-     desktop; tidak ada di repo publik), atau templat skill di komputer pengembang;
+     desktop untuk biro; tidak ada di repo publik), atau salinannya di
+     `<folder data>/kop-bawaan.docx`, atau templat skill di komputer pengembang;
   3. polos: A4 tanpa kop.
+
+Salinan di folder data dibuat otomatis saat kop bawaan yang dikemas ditemukan. Gunanya:
+installer berkop hanya dipakai untuk pemasangan pertama di biro; pembaruan otomatis
+datang dari rilis publik tanpa kop dan menimpa folder aplikasi, tetapi folder data
+(Dokumen\Si Latat) tidak tersentuh, jadi kop tetap ada.
 """
 
 from __future__ import annotations
@@ -27,6 +33,7 @@ from .prompt import tanggal_indonesia
 
 ROOT = Path(__file__).resolve().parent.parent
 KOP_KUSTOM = "templat-kop.docx"
+KOP_SIMPANAN = "kop-bawaan.docx"   # salinan kop bawaan di folder data (bertahan saat diperbarui)
 KOP_BAWAAN = [
     Path(__file__).resolve().parent / "templat" / "kop-bawaan.docx",
     ROOT / "skill" / "si-latat" / "assets" / "templat-kop-umbjm.docx",
@@ -61,10 +68,26 @@ def cari_templat(data_dir: Path) -> tuple[Path | None, str]:
     kustom = Path(data_dir) / KOP_KUSTOM
     if kustom.is_file():
         return kustom, "kustom"
-    for p in KOP_BAWAAN:
+    simpanan = simpan_kop_bawaan(Path(data_dir))
+    for p in [KOP_BAWAAN[0], simpanan, *KOP_BAWAAN[1:]]:
         if p.is_file():
             return p, "bawaan"
     return None, "polos"
+
+
+def simpan_kop_bawaan(data_dir: Path) -> Path:
+    """Salin kop bawaan yang dikemas ke folder data (bila ada dan berbeda). -> jalur salinan."""
+    dst = data_dir / KOP_SIMPANAN
+    src = KOP_BAWAAN[0]
+    try:
+        if src.is_file() and (not dst.is_file() or dst.read_bytes() != src.read_bytes()):
+            data_dir.mkdir(parents=True, exist_ok=True)
+            tmp = dst.with_suffix(".tmp")
+            tmp.write_bytes(src.read_bytes())
+            tmp.replace(dst)
+    except OSError:
+        pass   # folder data hanya-baca: tetap pakai kop yang dikemas
+    return dst
 
 
 def periksa_templat(data: bytes) -> None:

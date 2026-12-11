@@ -29,8 +29,11 @@ for (const f of files) {
 // Kop bawaan untuk daftar hadir: templat Word berkop pribadi (tidak ada di repo publik).
 // Ikut dikemas bila ada di komputer build; tanpa itu daftar hadir dibuat A4 polos dan
 // pengguna tetap bisa memasang kop sendiri dari aplikasi.
+// SI_LATAT_TANPA_KOP=1: build untuk rilis publik (GitHub, pembaruan otomatis), tanpa kop.
 const kop = path.join(repo, "skill", "si-latat", "assets", "templat-kop-umbjm.docx");
-if (existsSync(kop)) {
+if (process.env.SI_LATAT_TANPA_KOP === "1") {
+  console.log("kop bawaan: tidak dikemas (build publik)");
+} else if (existsSync(kop)) {
   const dst = path.join(appDir, "tukang_catat", "templat", "kop-bawaan.docx");
   mkdirSync(path.dirname(dst), { recursive: true });
   cpSync(kop, dst);

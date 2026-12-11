@@ -68,6 +68,9 @@ Dialog Tentang: "Untuk" = Biro Sekretariat Universitas · Universitas Muhammadiy
   (Python 3.12 + pustaka lewat `uv` yang dibundel, model suara) ke `%LOCALAPPDATA%\Si Latat`,
   lalu menyalakan `run.py` di port 8770 (`TUKANG_CATAT_MODELS`, `TUKANG_CATAT_DATA` =
   Dokumen\Si Latat). Build NSIS/MSI/portable: lihat `docs/APLIKASI-DESKTOP.md`.
+  Pembaruan otomatis (tauri-plugin-updater, latest.json di rilis GitHub, installer bertanda tangan):
+  `npm run rilis` membuat rilis publik tanpa kop + installer biro berkop. Kunci rahasia hanya
+  dipegang pemilik; jangan pernah meminta atau menyimpannya.
 - `tools/simulasi/`: skrip uji dengan suara TTS Windows (lihat README di sana).
 - Data sesi: `recordings/<tanggal-jam>/` (gitignored), atau env `TUKANG_CATAT_DATA`.
 

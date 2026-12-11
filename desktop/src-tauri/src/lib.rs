@@ -12,6 +12,12 @@
 //!
 //! Semua proses anak dimasukkan ke Job Object Windows: jika aplikasi ditutup (atau
 //! berhenti mendadak), server Python ikut berhenti.
+//!
+//! Pembaruan: sebelum menyalakan server, layar pembuka memanggil `cek_pembaruan`
+//! (latest.json di rilis GitHub terbaru, batas waktu singkat agar tetap cepat saat
+//! offline). Bila ada versi baru, pengguna ditawari; `pasang_pembaruan` mengunduh
+//! installer, memeriksa tanda tangannya dengan kunci publik di tauri.conf.json, lalu
+//! memasangnya. Versi portable hanya diberi tautan unduhan.
 
 use std::{
   fs,
@@ -33,12 +39,16 @@ use tauri::{
   WebviewWindowBuilder,
 };
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_updater::UpdaterExt;
 
 const PYTHON_VERSI: &str = "3.12";
 /// Port tetap (bukan acak) agar penyimpanan browser (nama notulis, unit) bertahan
 /// antar sesi. 8765 sengaja dihindari: dipakai saat menjalankan `run.py` langsung.
 const PORT_AWAL: u16 = 8770;
 const RUANG_MINIMUM_GB: f64 = 3.0;
+const HALAMAN_RILIS: &str = "https://github.com/faridmaruf-hub/si-latat/releases/latest";
+/// Batas waktu pengecekan pembaruan: tanpa internet aplikasi tetap terbuka cepat.
+const BATAS_CEK_PEMBARUAN: Duration = Duration::from_secs(5);
 
 // ------------------------------------------------------------------ lokasi
 
@@ -581,6 +591,92 @@ fn mulai(app: AppHandle) -> Result<String, String> {
   Ok(url)
 }
 
+// --------------------------------------------------------------- pembaruan
+
+#[derive(Serialize)]
+struct InfoPembaruan {
+  versi: String,
+  sekarang: String,
+  catatan: String,
+  /// Versi portable tidak bisa memasang pembaruan sendiri: cukup tautan unduhan.
+  portable: bool,
+  halaman: String,
+}
+
+/// Build portable menaruh penanda `resources/PORTABLE` (lihat scripts/build-portable.mjs).
+fn portable(app: &AppHandle) -> bool {
+  lokasi(app)
+    .ok()
+    .and_then(|l| l.sumber.parent().map(|p| p.join("PORTABLE").is_file()))
+    .unwrap_or(false)
+}
+
+fn pembaru(app: &AppHandle) -> Result<tauri_plugin_updater::Updater, String> {
+  let mut b = app.updater_builder().timeout(BATAS_CEK_PEMBARUAN);
+  // Untuk uji: arahkan ke latest.json lain (mis. server lokal). Tanda tangan tetap diperiksa.
+  if let Ok(u) = std::env::var("TUKANG_CATAT_PEMBARUAN_URL") {
+    let url = Url::parse(&u).map_err(|e| e.to_string())?;
+    b = b.endpoints(vec![url]).map_err(|e| e.to_string())?;
+  }
+  b.build().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn cek_pembaruan(app: AppHandle) -> Result<Option<InfoPembaruan>, String> {
+  let ada = pembaru(&app)?.check().await.map_err(|e| e.to_string())?;
+  Ok(ada.map(|u| InfoPembaruan {
+    versi: u.version.clone(),
+    sekarang: u.current_version.clone(),
+    catatan: u.body.clone().unwrap_or_default(),
+    portable: portable(&app),
+    halaman: HALAMAN_RILIS.into(),
+  }))
+}
+
+#[tauri::command]
+async fn pasang_pembaruan(app: AppHandle) -> Result<(), String> {
+  let u = pembaru(&app)?
+    .check()
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Pembaruan tidak lagi tersedia.")?;
+  let h = app.clone();
+  let mut diunduh: u64 = 0;
+  // download() juga memeriksa tanda tangan: installer yang tidak cocok ditolak di sini.
+  let berkas = u
+    .download(
+      move |potong, total| {
+        diunduh += potong as u64;
+        let _ = h.emit("pembaruan-kemajuan", (diunduh, total));
+      },
+      || {},
+    )
+    .await
+    .map_err(|e| {
+      let s = e.to_string();
+      if s.contains("signature") {
+        "Tanda tangan paket pembaruan tidak cocok, jadi paket ditolak demi keamanan.".to_string()
+      } else {
+        format!("Unduhan pembaruan gagal (periksa internet): {s}")
+      }
+    })?;
+  if std::env::var("TUKANG_CATAT_PEMBARUAN_UJI").is_ok() {
+    return Err(format!("Uji: {} byte diunduh, tanda tangan cocok; pemasangan dilewati.", berkas.len()));
+  }
+  // Server Python dimatikan dulu: installer akan menimpa berkas aplikasinya.
+  let st = app.state::<Kondisi>();
+  st.keluar.store(true, Ordering::SeqCst);
+  st.hentikan_server();
+  u.install(berkas).map_err(|e| format!("Pemasangan pembaruan gagal: {e}"))?;
+  // Windows: installer mengambil alih dan menutup aplikasi; setelah selesai, aplikasi dibuka lagi.
+  app.restart()
+}
+
+#[tauri::command]
+fn buka_halaman_rilis(app: AppHandle) -> Result<(), String> {
+  app.opener().open_url(HALAMAN_RILIS, None::<&str>).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn buka_folder(app: AppHandle, jenis: String) -> Result<(), String> {
   let l = lokasi(&app)?;
@@ -610,6 +706,7 @@ pub fn run() {
       }
     }))
     .plugin(tauri_plugin_opener::init())
+    .plugin(tauri_plugin_updater::Builder::new().build())
     .manage(Kondisi {
       server: Mutex::new(None),
       memasang: AtomicBool::new(false),
@@ -618,7 +715,15 @@ pub fn run() {
       #[cfg(windows)]
       job: job::Job::baru(),
     })
-    .invoke_handler(tauri::generate_handler![status, pasang, mulai, buka_folder])
+    .invoke_handler(tauri::generate_handler![
+      status,
+      pasang,
+      mulai,
+      buka_folder,
+      cek_pembaruan,
+      pasang_pembaruan,
+      buka_halaman_rilis
+    ])
     .setup(|app| {
       let h1 = app.handle().clone();
       let h2 = app.handle().clone();

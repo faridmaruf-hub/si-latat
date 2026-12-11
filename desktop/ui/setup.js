@@ -2,9 +2,13 @@
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 const $ = (id) => document.getElementById(id);
+// Dicek sejak awal, bersamaan dengan pemeriksaan komponen (batas waktu 5 dtk di sisi Rust;
+// tanpa internet hasilnya null dan aplikasi langsung terbuka).
+const cekPembaruan = new URLSearchParams(location.search).has("berhenti")
+  ? Promise.resolve(null) : invoke("cek_pembaruan").catch(() => null);
 
 function tampil(nama) {
-  for (const v of ["v-tunggu", "v-berhenti", "v-komponen"]) $(v).hidden = v !== nama;
+  for (const v of ["v-tunggu", "v-berhenti", "v-komponen", "v-pembaruan"]) $(v).hidden = v !== nama;
 }
 
 function tunggu(teks) {
@@ -57,7 +61,10 @@ async function periksa() {
     return;
   }
   isiKaki(s);
-  if (s.siap) return nyalakan();
+  if (s.siap) {
+    if (await tawarkanPembaruan()) return;
+    return nyalakan();
+  }
   tampilkanKomponen(s);
 }
 
@@ -71,6 +78,51 @@ async function nyalakan() {
     tampil("v-berhenti");
   }
 }
+
+// ---- pembaruan aplikasi
+let sudahDitawarkan = false;
+async function tawarkanPembaruan() {
+  if (sudahDitawarkan) return false;
+  sudahDitawarkan = true;
+  tunggu("Memeriksa pembaruan…");
+  const info = await cekPembaruan;
+  if (!info) return false;
+  $("pb-judul").textContent = `Si Latat ${info.versi} tersedia`;
+  $("pb-sekarang").textContent = `Anda memakai versi ${info.sekarang}.`;
+  $("pb-catatan").textContent = info.catatan;
+  $("pb-catatan").hidden = !info.catatan;
+  $("pb-portable").hidden = !info.portable;
+  $("btn-perbarui").hidden = info.portable;
+  $("btn-unduh").hidden = !info.portable;
+  tampil("v-pembaruan");
+  return true;
+}
+
+const mb = (n) => (n / 1048576).toFixed(1).replace(".", ",");
+listen("pembaruan-kemajuan", (e) => {
+  const [n, total] = e.payload;
+  $("pb-bar").style.width = total ? `${Math.min(100, (n / total) * 100)}%` : "50%";
+  $("pb-persen").textContent = total ? `${mb(n)} / ${mb(total)} MB` : `${mb(n)} MB`;
+  if (total && n >= total) $("pb-langkah").textContent = "Memasang… Si Latat akan menutup dan terbuka kembali.";
+});
+$("btn-perbarui").addEventListener("click", async () => {
+  $("btn-perbarui").disabled = true;
+  $("btn-nanti").disabled = true;
+  $("pb-hasil").hidden = true;
+  $("pb-kemajuan").hidden = false;
+  try {
+    await invoke("pasang_pembaruan");   // berhasil = aplikasi ditutup oleh installer
+  } catch (e) {
+    $("pb-kemajuan").hidden = true;
+    $("pb-hasil").hidden = false;
+    $("pb-hasil").innerHTML = "<b>Pembaruan belum berhasil.</b><span></span><br>Si Latat versi sekarang tetap bisa dipakai.";
+    $("pb-hasil").querySelector("span").textContent = String(e);
+    $("btn-perbarui").disabled = false;
+    $("btn-nanti").disabled = false;
+  }
+});
+$("btn-unduh").addEventListener("click", () => invoke("buka_halaman_rilis"));
+$("btn-nanti").addEventListener("click", nyalakan);
 
 // ---- pemasangan
 let jumlahLangkah = 4;

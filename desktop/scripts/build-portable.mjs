@@ -4,7 +4,7 @@
 // Sumber daya disalin langsung dari src-tauri/resources (bukan target/release/resources
 // yang terbukti kadang tidak memperbarui berkas baru pada build bertahap).
 import { execFileSync, execSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,6 +24,8 @@ rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 cpSync(exe, path.join(outDir, `${name}.exe`));
 cpSync(path.join(root, "src-tauri/resources"), path.join(outDir, "resources"), { recursive: true });
+// Penanda: versi portable tidak memasang pembaruan sendiri (hanya diberi tautan unduhan).
+writeFileSync(path.join(outDir, "resources", "PORTABLE"), "");
 console.log(`\nPortable siap:\n  ${outDir}`);
 
 const zip = `${outDir}.zip`;

@@ -43,6 +43,10 @@ h1 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
 .daftar .lbl.ada { color: var(--ok); background: rgba(61,220,132,.1); }
 .daftar .lbl.belum { color: var(--warn); background: rgba(224,160,48,.12); }
 
+.catatan { white-space: pre-wrap; font-family: inherit; font-size: 13.5px; line-height: 1.55; color: var(--ink); background: var(--strip);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0 0 14px;
+  max-height: 220px; overflow: auto; }
+#pb-bar { height: 100%; width: 0; background: var(--ok); transition: width .3s; }
 .langkah { display: flex; justify-content: space-between; margin-bottom: 6px; font-weight: 600; }
 .bar { height: 6px; background: var(--strip); border-radius: 3px; overflow: hidden; margin-bottom: 10px; }
 #bar-isi { height: 100%; width: 0; background: var(--accent); transition: width .3s; }

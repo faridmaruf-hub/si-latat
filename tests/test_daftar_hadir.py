@@ -129,6 +129,25 @@ class TestTemplat(unittest.TestCase):
             path, sumber = dh.cari_templat(Path(d))
             self.assertIn(sumber, ("bawaan", "polos"))
 
+    def test_kop_bawaan_bertahan_setelah_pembaruan(self):
+        """Installer biro membawa kop; pembaruan dari rilis publik tidak. Kop tetap dipakai."""
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            dikemas = d / "app" / "kop-bawaan.docx"
+            dikemas.parent.mkdir()
+            dikemas.write_bytes(b"kop biro")
+            data = d / "data"
+            with mock.patch.object(dh, "KOP_BAWAAN", [dikemas]):
+                self.assertEqual(dh.cari_templat(data), (dikemas, "bawaan"))   # pemasangan pertama
+                self.assertEqual((data / dh.KOP_SIMPANAN).read_bytes(), b"kop biro")
+                dikemas.unlink()                                               # diperbarui: kop hilang
+                self.assertEqual(dh.cari_templat(data), (data / dh.KOP_SIMPANAN, "bawaan"))
+                (data / dh.KOP_KUSTOM).write_bytes(b"kop lain")                # pengguna mengganti
+                self.assertEqual(dh.cari_templat(data)[1], "kustom")
+                (data / dh.KOP_KUSTOM).unlink()                                # "kembalikan bawaan"
+                self.assertEqual(dh.cari_templat(data), (data / dh.KOP_SIMPANAN, "bawaan"))
+
     def test_periksa_templat(self):
         dh.periksa_templat(dh.buat_daftar_hadir("", {}, [], {}, None))
         with self.assertRaises(dh.TemplatTidakSah):

@@ -47,8 +47,9 @@ https://github.com/astral-sh/uv/releases (berkas `uv-x86_64-pc-windows-msvc.zip`
 ```bash
 cd desktop
 npm install
-npm run build            # installer NSIS + MSI
+npm run build            # installer NSIS + MSI (butuh kunci tanda tangan, lihat di bawah)
 npm run build:portable   # dist-portable/Si Latat <versi> (portable).zip
+npm run rilis            # rilis lengkap: publik + biro + latest.json (lihat "Rilis & pembaruan otomatis")
 ```
 
 Hasil:
@@ -69,6 +70,41 @@ repo publik menghasilkan daftar hadir A4 polos, dan pengguna memasang kop sendir
 Versi dinaikkan di `desktop/src-tauri/tauri.conf.json`, `desktop/src-tauri/Cargo.toml`,
 `desktop/package.json`, dan `tukang_catat/__init__.py` (ditampilkan di dialog Tentang;
 `tests/test_versi.py` gagal bila keempatnya tidak sama).
+
+## Rilis & pembaruan otomatis
+
+Sejak 0.2.0, aplikasi yang terpasang memeriksa pembaruan setiap kali dibuka: layar pembuka
+mengambil `latest.json` dari rilis GitHub terbaru (batas waktu 5 dtk; tanpa internet langsung
+lanjut). Bila ada versi baru: **Perbarui sekarang** (unduh, periksa tanda tangan, pasang dengan
+installer NSIS mode *passive*, buka lagi) atau **Nanti saja**. Versi portable (berpenanda
+`resources/PORTABLE`) hanya diberi tombol ke halaman unduhan. Versi pertama yang membawa fitur
+ini (0.2.0) harus dipasang manual sekali di setiap komputer.
+
+**Kunci tanda tangan.** Installer diberi tanda tangan dengan kunci rahasia milik pemilik; kunci
+publiknya ada di `tauri.conf.json` (`plugins.updater.pubkey`). Paket yang tanda tangannya tidak
+cocok ditolak (diuji: paket yang diubah 1 byte ditolak). Kunci rahasia tidak pernah masuk repo
+atau percakapan; simpan di dua tempat (pengelola kata sandi + cadangan). Hilang = tidak ada
+pembaruan yang dikenali lagi (semua komputer dipasang ulang manual dengan kunci baru).
+Saat build, isi:
+```powershell
+$env:TAURI_SIGNING_PRIVATE_KEY = "$env:USERPROFILE\.tauri\si-latat.key"
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "<kata sandi kunci>"
+```
+
+**Dua jenis installer dari satu versi** (`scripts/rilis.mjs` → `desktop/dist-rilis/v<versi>/`):
+- `publik/`: tanpa kop, bertanda tangan, + `latest.json` + portable zip. Diunggah ke GitHub
+  (`--terbitkan`); untuk portofolio dan sumber pembaruan otomatis.
+- `biro/`: berkop UMBJM, hanya untuk **pemasangan pertama** di komputer biro, tidak diunggah.
+  Saat pertama dibuka, kop disalin ke `Dokumen\Si Latat\kop-bawaan.docx`
+  (`daftar_hadir.simpan_kop_bawaan`), jadi kop tetap ada setelah diperbarui dari rilis publik.
+
+Langkah rilis: naikkan versi (empat berkas di atas), tulis `desktop/catatan-rilis/<versi>.md`
+(tampil di layar "versi baru tersedia"), commit & push (skrip hanya mengemas berkas yang dilacak
+git), lalu `npm run rilis`, periksa hasilnya, dan `node scripts/rilis.mjs --terbitkan`.
+
+Uji tanpa menyentuh aplikasi terpasang: build debug lalu jalankan dengan
+`TUKANG_CATAT_PEMBARUAN_URL=<latest.json lain>` dan `TUKANG_CATAT_PEMBARUAN_UJI=1` (unduh +
+periksa tanda tangan, pemasangan dilewati).
 
 ## Catatan
 

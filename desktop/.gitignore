@@ -5,3 +5,4 @@ src-tauri/target/
 src-tauri/gen/
 # Dibuat ulang oleh scripts/siapkan-sumber.mjs sebelum tiap build
 src-tauri/resources/
+dist-rilis/
