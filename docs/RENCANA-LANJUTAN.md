@@ -196,8 +196,8 @@ sangat lama di komputer yang tertinggal hardware-nya. Urutan kerja yang disetuju
    biro berkop untuk pemasangan pertama; kop disalin ke Dokumen\Si Latat sehingga bertahan
    setelah diperbarui (usul diterima pemilik). Rincian: `docs/APLIKASI-DESKTOP.md`, "Rilis &
    pembaruan otomatis". Rilis 0.2.0 = rilis pertama berpembaru, dipasang manual sekali.
-   Sisa: pemilik membuat kunci, kunci publik masuk `tauri.conf.json` (sekarang kunci UJI),
-   build `npm run rilis`, terbitkan setelah disetujui.
+   Kunci dibuat pemilik 11 Desember 2026 (`%USERPROFILE%\.tauri\si-latat.key`, kunci publik di
+   `tauri.conf.json`). Sisa: build `npm run rilis` (pemilik, butuh kata sandi), terbitkan setelah disetujui.
 3. **Daftar sesi + antrean transkripsi** (multitasking ala tab): beberapa sesi terbuka sekaligus
    dengan statusnya; transkripsi dijalankan satu per satu lewat antrean (dua Whisper paralel di
    laptop lemah sama-sama melambat dan makan RAM); rekam langsung tetap satu dalam satu waktu.
