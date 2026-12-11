@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
+import re
 import secrets
 import threading
 from datetime import datetime
@@ -24,7 +26,7 @@ from .file_session import FileSession
 from .impor import ImporGagal, decode_to_wav, download_youtube, is_youtube
 from .session import Models, Session
 from .prompt import INFO_FIELDS, OUTPUT_PROMPT, OUTPUTS, build_prompt
-from .transcribe import OUTPUT_JSON, OUTPUT_MD, transcribe_session
+from .transcribe import OUTPUT_JSON, OUTPUT_MD, read_checkpoint, transcribe_session
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = Path(__file__).resolve().parent / "web"
@@ -154,6 +156,7 @@ def create_import(body: NewImport) -> dict:
                        threshold=clamp_threshold(body.threshold), source=source,
                        info=clean_info(body.info), roles=clean_roles(body.roles))
     sess.title_auto = not body.title.strip()   # judul diambil dari video / nama berkas
+    sess.save()   # tercatat di disk sejak awal (bisa dibuka ulang bila aplikasi mati saat impor)
     SESSIONS[sid] = sess
     IMPORTS[sid] = {"status": "waiting", "progress": 0.0, "message": "", "error": None}
     if body.kind == "youtube":
@@ -197,6 +200,7 @@ def _start_import(sess: FileSession, src: Path | None) -> None:
                     sess.title = meta["title"]
             elif sess.title_auto:
                 sess.title = Path(sess.source["name"]).stem
+            sess.save()
             lo = 0.25 if youtube else 0.0
             decode_to_wav(src, sess.wav_path, stage(lo, lo + 0.1))
             src.unlink(missing_ok=True)  # cukup simpan WAV-nya
@@ -340,7 +344,97 @@ def make_prompt(sid: str, body: PromptRequest) -> dict:
 
 @app.get("/api/sessions/{sid}/transcribe")
 def transcribe_status(sid: str) -> dict:
-    return JOBS.get(sid) or {"status": "idle"}
+    job = JOBS.get(sid)
+    if job and job["status"] != "done":
+        return job
+    d = get_session(sid).dir
+    # Transkripsi yang terhenti (aplikasi ditutup / laptop mati) bisa dilanjutkan.
+    return {**(job or {"status": "idle"}), "has_transcript": (d / OUTPUT_MD).exists(),
+            "partial": None if job else read_checkpoint(d)}
+
+
+# --------------------------------------------------- rekaman tersimpan (buka ulang)
+SID_RE = re.compile(r"^[0-9]{8}-[0-9]{6}(-[0-9]+)?$")
+
+
+def _wav_seconds(path: Path) -> float:
+    try:
+        return max(0.0, (path.stat().st_size - 44) / 32000)   # 16 kHz, 16 bit, mono
+    except OSError:
+        return 0.0
+
+
+def _session_status(sid: str, d: Path, meta: dict) -> tuple[str, float | None]:
+    sess, job, imp = SESSIONS.get(sid), JOBS.get(sid), IMPORTS.get(sid)
+    if sess is not None and sess.recording:
+        return "merekam", None
+    if imp and imp["status"] == "running":
+        return "dianalisis", imp["progress"]
+    if job and job["status"] == "running":
+        return "ditranskripsi", job["progress"]
+    partial = read_checkpoint(d)
+    if partial:
+        return "transkripsi terhenti", partial["progress"]
+    if (d / OUTPUT_MD).exists():
+        return "selesai", None
+    if not meta or meta.get("recording"):
+        return "terputus", None
+    if meta.get("mode") == "file" and not meta.get("analyzed"):
+        return "belum dianalisis", None
+    return "belum ditranskripsi", None
+
+
+@app.get("/api/riwayat")
+def riwayat() -> list[dict]:
+    """Semua sesi di folder rekaman, terbaru dulu (juga yang dibuat sebelum aplikasi dibuka)."""
+    out = []
+    if not RECORDINGS.exists():
+        return out
+    for d in sorted(RECORDINGS.iterdir(), reverse=True):
+        if not d.is_dir() or not SID_RE.match(d.name) or not (d / "audio.wav").exists():
+            continue
+        meta = {}
+        with contextlib.suppress(OSError, ValueError):
+            meta = json.loads((d / "session.json").read_text(encoding="utf-8"))
+        status, progress = _session_status(d.name, d, meta)
+        out.append({"sid": d.name, "title": meta.get("title") or "Rekaman tanpa judul",
+                    "started_at": meta.get("started_at") or d.name,
+                    "mode": "live" if meta.get("mode", "live") == "live" or meta.get("rekam_langsung")
+                    else "file", "duration": round(_wav_seconds(d / "audio.wav")),
+                    "status": status, "progress": progress})
+    return out
+
+
+@app.post("/api/sessions/{sid}/buka")
+def open_saved(sid: str) -> dict:
+    """Buka sesi dari disk sebagai sesi berkas (pratinjau + koreksi + transkripsi).
+    Kemajuan dipantau lewat GET /api/imports/{sid}, sama dengan impor."""
+    if not SID_RE.match(sid) or not (RECORDINGS / sid / "audio.wav").exists():
+        raise HTTPException(404, "Rekaman tidak ditemukan")
+    sess = SESSIONS.get(sid)
+    if sess is not None and sess.recording:
+        raise HTTPException(409, "Sesi ini sedang merekam")
+    imp = IMPORTS.get(sid)
+    if imp and imp["status"] == "running":
+        return imp
+    if isinstance(sess, FileSession) and sess.analyzed:
+        IMPORTS[sid] = {"status": "done", "progress": 1.0, "message": "Selesai", "error": None}
+        return IMPORTS[sid]
+    job = {"status": "running", "progress": 0.0, "message": "Membuka rekaman...", "error": None}
+    IMPORTS[sid] = job
+
+    def report(p: float, message: str) -> None:
+        job["progress"], job["message"] = round(p, 3), message
+
+    def work() -> None:
+        try:
+            SESSIONS[sid] = FileSession.restore(sid, RECORDINGS, models(), report)
+            job.update(status="done", progress=1.0, message="Selesai")
+        except Exception as e:  # noqa: BLE001
+            job.update(status="error", error=f"Rekaman tidak bisa dibuka: {e}")
+
+    threading.Thread(target=work, daemon=True).start()
+    return job
 
 
 @app.get("/api/sessions/{sid}/audio")

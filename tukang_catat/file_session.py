@@ -11,13 +11,18 @@ Bedanya dengan rekam langsung:
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Callable
 
 import numpy as np
 
 from .impor import PEAK_HOP, compute_peaks, read_wav_int16
-from .session import CLIP_MAX_SEC, REFINE_SEC, SAMPLE_RATE, VAD_WINDOW, Models, Session
+from .session import (CLIP_MAX_SEC, EMBS_FILE, REFINE_SEC, SAMPLE_RATE, VAD_WINDOW, Models,
+                      Session)
+from .speakers import Speaker
+
+Progress = Callable[[float, str], None]
 
 ANALYZE_CHUNK_SEC = 30.0
 TURN_GAP_SEC = 3.0   # jeda lebih panjang dari ini = giliran dianggap selesai
@@ -61,6 +66,7 @@ class FileSession(Session):
                          info=info, roles=roles)
         self.source = source or {}
         self.analyzed = False
+        self.from_live = False   # rekam langsung yang dibuka ulang sebagai sesi berkas
         self._clicks: list[float] = []
 
     @property
@@ -73,10 +79,21 @@ class FileSession(Session):
         rekam langsung (potongan diproses berurutan), lalu satu putaran
         pencocokan ulang dengan sidik suara akhir."""
         self.ring = FullAudio(self.wav_path)
+        self.total_samples = self.ring.data.size
+        self._scan(0.0, lambda p, m: progress(p * 0.95, m))
+        progress(0.96, "Mengelompokkan ulang suara seluruh rekaman...")
+        self._recluster()
+        progress(0.98, "Menyiapkan gambar gelombang...")
+        self._finish()
+        progress(1.0, "Selesai")
+
+    def _scan(self, start_sec: float, progress: Progress) -> None:
+        """VAD + pengenalan berurutan dari detik `start_sec` sampai akhir rekaman."""
         total = self.ring.data.size
-        self.total_samples = total
+        first = min(total, int(start_sec * SAMPLE_RATE))
+        self._vad_offset = first / SAMPLE_RATE
         chunk = int(ANALYZE_CHUNK_SEC * SAMPLE_RATE)
-        for pos in range(0, total, chunk):
+        for pos in range(first, total, chunk):
             x = self.ring.get(pos / SAMPLE_RATE, (pos + chunk) / SAMPLE_RATE)
             n_full = (x.size // VAD_WINDOW) * VAD_WINDOW
             for i in range(0, n_full, VAD_WINDOW):
@@ -84,19 +101,95 @@ class FileSession(Session):
             if n_full < x.size:  # sisa di ujung file
                 self.vad.accept_waveform(np.pad(x[n_full:], (0, VAD_WINDOW - (x.size - n_full))))
             self._drain()
-            progress(min(pos + chunk, total) / total * 0.95,
-                     f"Mengenali pembicara... {_mmss(min(pos + chunk, total) / SAMPLE_RATE)}"
-                     f" / {_mmss(total / SAMPLE_RATE)}")
+            done = min(pos + chunk, total)
+            progress((done - first) / max(1, total - first),
+                     f"Mengenali pembicara... {_mmss(done / SAMPLE_RATE)} / {_mmss(total / SAMPLE_RATE)}")
         self.vad.flush()
         self._drain()
-        progress(0.96, "Mengelompokkan ulang suara seluruh rekaman...")
-        self._recluster()
-        progress(0.98, "Menyiapkan gambar gelombang...")
-        (self.dir / "peaks.bin").write_bytes(compute_peaks(self.wav_path))
+
+    def _finish(self) -> None:
+        if not (self.dir / "peaks.bin").exists() or not self.analyzed:
+            (self.dir / "peaks.bin").write_bytes(compute_peaks(self.wav_path))
         self._save_clips()
         self.analyzed = True
+        self.recording = False
         self.save()
+        self.save_embs()
+
+    def _extra_save(self) -> dict:
+        return {"analyzed": self.analyzed, "rekam_langsung": self.from_live}
+
+    # ------------------------------------------------------ buka sesi lama
+    @classmethod
+    def restore(cls, sid: str, root: Path, models: Models,
+                progress: Progress = lambda p, m: None) -> "FileSession":
+        """Buka ulang sesi dari folder rekamannya (setelah aplikasi ditutup atau mati).
+
+        Rekam langsung pun dibuka sebagai sesi berkas: audionya sudah utuh, jadi bisa
+        diputar di pratinjau dan dikoreksi dari playhead.
+        - session.json tidak ada (aplikasi mati sebelum sempat menulisnya) atau impor
+          yang belum selesai dianalisis: analisis seluruh rekaman dari awal.
+        - Rekaman terputus (`recording` masih true): bagian yang sudah tercatat dipakai
+          apa adanya, sisa rekaman sesudahnya dianalisis.
+        Sidik suara dibaca dari sidik.npz; yang tidak ada dihitung ulang dari audio."""
+        meta_path = root / sid / "session.json"
+        meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+        sess = cls(sid, root, models, meta.get("title", ""), None,
+                   threshold=float(meta.get("threshold", 0.65)),
+                   source=meta.get("source") or {}, info=meta.get("info"), roles=meta.get("roles"))
+        sess.started_at = meta.get("started_at", sess.started_at)
+        sess.participants = [p for p in meta.get("participants", []) if str(p).strip()]
+        sess.from_live = meta.get("mode") == "live" or bool(meta.get("rekam_langsung"))
+        if not meta or (meta.get("mode") == "file" and not meta.get("analyzed")):
+            sess.analyze(progress)
+            return sess
+
+        sess.ring = FullAudio(sess.wav_path)
+        sess.total_samples = sess.ring.data.size
+        for s in meta.get("speakers", []):
+            sess.tracker.speakers[int(s["id"])] = Speaker(id=int(s["id"]), name=s.get("name"))
+        sess.tracker._next_id = max(sess.tracker.speakers, default=0) + 1
+        for s in meta.get("segments", []):
+            spk = s.get("speaker_id")
+            sess.segments.append({"id": int(s["id"]), "start": float(s["start"]),
+                                  "end": float(s["end"]),
+                                  "speaker_id": spk if spk in sess.tracker.speakers else None,
+                                  "score": float(s.get("score", 0.0)),
+                                  "manual": bool(s.get("manual", False))})
+        sess.segments.sort(key=lambda s: s["start"])
+        sess._next_seg = max((s["id"] for s in sess.segments), default=0) + 1
+        sess._unresolved = {s["id"] for s in sess.segments if s["speaker_id"] is None}
+
+        crashed = bool(meta.get("recording"))
+        sess._load_embs(lambda p, m: progress(p * (0.5 if crashed else 0.9), m))
+        sess._rebuild_all(keep=set(sess.tracker.speakers))
+        if crashed:
+            # Lanjutkan dari akhir potongan terakhir yang tercatat (paling lama AUTOSAVE_SEC).
+            last_end = max((s["end"] for s in sess.segments), default=0.0)
+            sess._scan(last_end, lambda p, m: progress(0.5 + p * 0.45, "Memulihkan rekaman yang "
+                                                       "terputus: " + m))
+        progress(0.96, "Menyiapkan gambar gelombang...")
+        sess._finish()
         progress(1.0, "Selesai")
+        return sess
+
+    def _load_embs(self, progress: Progress) -> None:
+        path = self.dir / EMBS_FILE
+        if path.exists():
+            try:
+                with np.load(path) as z:
+                    for i, e, w in zip(z["ids"], z["embs"], z["weights"]):
+                        self._embs[int(i)] = (e.astype(np.float32), float(w))
+            except (OSError, ValueError, KeyError):
+                self._embs = {}   # berkas rusak: hitung ulang semuanya
+        missing = [s for s in self.segments if s["id"] not in self._embs]
+        for k, s in enumerate(missing, 1):
+            dur = s["end"] - s["start"]
+            emb = self.models.embed(self.ring.get(s["start"], s["end"]))
+            self._embs[s["id"]] = (emb, min(dur, 10.0) if dur >= self.tracker.min_new_speaker_sec
+                                   else 0.0)
+            if k % 20 == 0 or k == len(missing):
+                progress(k / len(missing), f"Membaca sidik suara {k}/{len(missing)}...")
 
     def _recluster(self) -> None:
         """Kelompokkan ulang semua potongan sekaligus, setelah seluruh file didengar.

@@ -30,6 +30,12 @@ LIVE_EVERY_SEC = 1.0     # seberapa sering lampu "sedang bicara" diperbarui
 STICKY_SLACK = 0.10      # channel aktif tetap dipakai walau skor sedikit di bawah ambang
 STICKY_MARGIN = 0.04     # ...selama orang lain tidak lebih cocok dari selisih ini
 REFINE_SEC = 2.0         # setelah klik, dengarkan suara baru selama ini sebelum menganalisis
+# Selama rekaman, session.json ditulis ulang tiap sekian detik audio. Jika aplikasi mati
+# di tengah rapat, pembagian pembicara hilang paling banyak sepanjang ini (audio.wav sendiri
+# selalu utuh: modul wave memperbarui kepala berkas di setiap penulisan).
+AUTOSAVE_SEC = 10.0
+EMBS_AUTOSAVE_SEC = 60.0  # sidik suara lebih jarang (berkasnya lebih besar); sisanya dihitung ulang
+EMBS_FILE = "sidik.npz"  # sidik suara tiap potongan, agar sesi bisa dibuka ulang tanpa hitung ulang
 
 
 class Models:
@@ -154,12 +160,16 @@ class Session:
         self._active_manual = False       # dibuka oleh klik notulis?
         self._last_click_t = -1e9
         self._deferred: dict | None = None  # klik yang menunggu analisis
+        self._vad_offset = 0.0   # detik audio sebelum sampel pertama yang diberikan ke VAD
+        self._saved_at = 0.0
+        self._embs_saved_at = 0.0
         self._wav = None
         if live:
             self._wav = wave.open(str(self.dir / "audio.wav"), "wb")
             self._wav.setnchannels(1)
             self._wav.setsampwidth(2)
             self._wav.setframerate(SAMPLE_RATE)
+            self.save()   # sesi langsung tercatat di disk, walau aplikasi mati di menit pertama
 
     @property
     def now(self) -> float:
@@ -184,6 +194,10 @@ class Session:
         if self._deferred and self.now >= self._deferred["due"]:
             events.extend(self._run_deferred())
         events.extend(self._live_update())
+        if self.now - self._saved_at >= AUTOSAVE_SEC:
+            self.save()
+        if self.now - self._embs_saved_at >= EMBS_AUTOSAVE_SEC:
+            self.save_embs()
         return events
 
     def _drain(self) -> list[dict]:
@@ -193,7 +207,7 @@ class Session:
             samples = np.array(seg.samples, dtype=np.float32)
             start = seg.start
             self.vad.pop()
-            events.extend(self._handle_speech(start / SAMPLE_RATE, samples))
+            events.extend(self._handle_speech(start / SAMPLE_RATE + self._vad_offset, samples))
         return events
 
     def _live_update(self) -> list[dict]:
@@ -526,6 +540,7 @@ class Session:
         self._override = None
         self._wav.close()
         self.save()
+        self.save_embs()
         return events
 
     # ----------------------------------------------------- tindakan pencatat
@@ -629,6 +644,25 @@ class Session:
         data.pop("type")
         data.pop("can_undo")
         data["started_at"] = self.started_at
+        data["threshold"] = self.tracker.threshold
+        data.update(self._extra_save())
         tmp = self.dir / "session.json.tmp"
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         tmp.replace(self.dir / "session.json")
+        self._saved_at = self.now
+
+    def _extra_save(self) -> dict:
+        return {}
+
+    def save_embs(self) -> None:
+        """Sidik suara tiap potongan ke disk (dibaca lagi saat sesi dibuka ulang)."""
+        ids = [i for i in self._embs]
+        if not ids:
+            return
+        tmp = self.dir / (EMBS_FILE + ".tmp")
+        with open(tmp, "wb") as f:
+            np.savez(f, ids=np.array(ids, dtype=np.int64),
+                     embs=np.stack([self._embs[i][0] for i in ids]).astype(np.float32),
+                     weights=np.array([self._embs[i][1] for i in ids], dtype=np.float32))
+        tmp.replace(self.dir / EMBS_FILE)
+        self._embs_saved_at = self.now

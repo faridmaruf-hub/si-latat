@@ -755,7 +755,11 @@ async function poll() {
     $("btn-transcribe").disabled = false;
     return;
   }
-  $("progress-msg").textContent = "Transkrip selesai. Lanjutkan di panel \"Dokumen untuk Claude\" di bawah.";
+  showTranscriptDone("Transkrip selesai. Lanjutkan di panel \"Dokumen untuk Claude\" di bawah.");
+}
+
+function showTranscriptDone(message) {
+  $("progress-msg").textContent = message;
   $("dl-md").href = `/api/sessions/${st.sid}/files/transkrip.md`;
   $("dl-wav").href = `/api/sessions/${st.sid}/files/audio.wav`;
   $("downloads").hidden = false;
@@ -763,6 +767,98 @@ async function poll() {
   $("btn-transcribe").disabled = false;
   $("btn-transcribe").textContent = "Transkripsi ulang";
 }
+
+// Sesi yang dibuka ulang: tampilkan keadaan transkripsinya (berjalan, terhenti, selesai).
+async function restoreTranscribeState() {
+  const job = await (await fetch(`/api/sessions/${st.sid}/transcribe`)).json();
+  if (job.status === "running") {
+    $("btn-transcribe").disabled = true;
+    $("progress").hidden = false;
+    return poll();
+  }
+  if (job.partial) {
+    const m = $("in-model");
+    if ([...m.options].some((o) => o.value === job.partial.model)) m.value = job.partial.model;
+    $("btn-transcribe").textContent = "Lanjutkan transkripsi";
+    $("progress").hidden = false;
+    $("progress-fill").style.width = Math.round(job.partial.progress * 100) + "%";
+    $("progress-msg").textContent = `Transkripsi sebelumnya terhenti di ${Math.round(job.partial.progress * 100)}% ` +
+      `(model ${job.partial.model}). Bagian yang sudah selesai tidak diulang.`;
+  }
+  if (job.has_transcript && !job.partial) {
+    showTranscriptDone("Transkrip sudah ada. Transkripsi ulang hanya memproses bagian yang berubah.");
+  }
+}
+
+// ======================================================= rekaman tersimpan
+// Sesi lama dibaca dari folder rekaman: bisa dibuka lagi setelah aplikasi ditutup,
+// laptop mati, atau rekaman terputus di tengah rapat.
+const SAVED_SHOW = 6;
+const pct = (p) => `${Math.round((p || 0) * 100)}%`;
+const SAVED_STATUS = {
+  "selesai": (s) => ["Transkrip selesai", "ok"],
+  "transkripsi terhenti": (s) => [`Transkripsi terhenti ${pct(s.progress)}`, "warn"],
+  "terputus": (s) => ["Rekaman terputus", "warn"],
+  "belum dianalisis": (s) => ["Belum dianalisis", "warn"],
+  "belum ditranskripsi": (s) => ["Belum ditranskripsi", ""],
+  "ditranskripsi": (s) => [`Sedang ditranskripsi ${pct(s.progress)}`, ""],
+  "dianalisis": (s) => [`Sedang dianalisis ${pct(s.progress)}`, ""],
+};
+
+function savedDate(s) {
+  const iso = /^\d{8}-\d{6}/.test(s.started_at)
+    ? s.started_at.replace(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d).*/, "$1-$2-$3T$4:$5:$6") : s.started_at;
+  const d = new Date(iso);
+  return isNaN(d) ? s.started_at : d.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+}
+
+async function loadSaved(all = false) {
+  let list;
+  try { list = await (await fetch("/api/riwayat")).json(); } catch { return; }
+  list = list.filter((s) => s.status !== "merekam");
+  $("saved").hidden = !list.length;
+  $("saved-more").hidden = all || list.length <= SAVED_SHOW;
+  $("saved-list").replaceChildren(...(all ? list : list.slice(0, SAVED_SHOW)).map(savedRow));
+}
+
+function savedRow(s) {
+  const [label, cls] = (SAVED_STATUS[s.status] || (() => [s.status, ""]))(s);
+  const msg = el("div", { className: "saved-meta" });
+  const btn = el("button", { className: "btn", textContent: "Buka" });
+  btn.onclick = () => openSaved(s.sid, btn, msg);
+  return el("li", { className: "saved-row" },
+    el("div", { className: "saved-main" },
+      el("div", { className: "saved-title", textContent: s.title, title: s.title }),
+      el("div", { className: "saved-meta",
+                  textContent: `${savedDate(s)} · ${fmt(s.duration)} · ${s.mode === "file" ? "impor" : "rekam langsung"}` }),
+      msg),
+    el("span", { className: "saved-status " + cls, textContent: label }),
+    btn);
+}
+
+async function openSaved(sid, btn, msg) {
+  document.querySelectorAll(".saved-row .btn").forEach((b) => (b.disabled = true));
+  msg.textContent = "Membuka…";
+  try {
+    const res = await fetch(`/api/sessions/${sid}/buka`, { method: "POST" });
+    if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+    for (;;) {
+      const job = await (await fetch(`/api/imports/${sid}`)).json();
+      if (job.status === "error") throw new Error(job.error);
+      if (job.status === "done") break;
+      msg.textContent = `${job.message || "Membuka…"} (${pct(job.progress)})`;
+      await new Promise((r) => setTimeout(r, 700));
+    }
+    st.sid = sid;
+    await enterFileMode();
+    await restoreTranscribeState();
+  } catch (err) {
+    msg.textContent = "Gagal: " + err.message;
+    document.querySelectorAll(".saved-row .btn").forEach((b) => (b.disabled = false));
+  }
+}
+$("saved-more").addEventListener("click", () => loadSaved(true));
+loadSaved();
 
 $("btn-copy").addEventListener("click", async () => {
   const text = await (await fetch(`/api/sessions/${st.sid}/files/transkrip.md`)).text();

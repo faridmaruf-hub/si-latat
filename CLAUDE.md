@@ -36,6 +36,9 @@ Dialog Tentang: "Untuk" = Biro Sekretariat Universitas · Universitas Muhammadiy
 - `tukang_catat/session.py`: inti sesi: VAD (sherpa-onnx Silero), sidik suara
   (WeSpeaker ResNet34), `AudioRing` 60 dtk, override + mundur (`find_change_point`),
   channel lengket (`_sticky`), batal, LED live.
+- Tahan putus: `session.json` tiap 10 dtk saat merekam, `sidik.npz` (sidik suara) tiap 60 dtk;
+  `FileSession.restore` membuka sesi apa pun dari disk (daftar "Rekaman tersimpan",
+  `/api/riwayat`, `/api/sessions/{sid}/buka`); transkripsi berlanjut dari `transkrip-sementara.json`.
 - `tukang_catat/file_session.py`: `FileSession` untuk mode impor: analisis seluruh
   file sekali jalan (`analyze`), `FullAudio` menggantikan `AudioRing`, koreksi dari
   posisi playhead hanya untuk giliran yang sedang diputar (`_run_at`, `_forward_end`).

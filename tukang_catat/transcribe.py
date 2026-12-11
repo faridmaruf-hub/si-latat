@@ -9,6 +9,12 @@ Karena saat rapat kita sudah tahu KAPAN dan SIAPA yang bicara:
 3. Kata hasil transkripsi dikembalikan ke giliran asalnya berdasarkan posisi
    waktunya di dalam jendela; jeda hening membuat batas giliran jelas.
 
+Kemajuan disimpan ke `transkrip-sementara.json` setiap satu jendela selesai. Bila
+aplikasi ditutup atau laptop mati di tengah jalan, transkripsi berikutnya melompati
+jendela yang sudah jadi. Kuncinya adalah batas waktu giliran + bahasa + model, jadi
+mengganti nama pembicara tidak membuat transkripsi diulang, dan setelah koreksi hanya
+jendela yang batasnya berubah yang ditranskripsi lagi.
+
 Bisa juga dijalankan langsung dari terminal:
     python -m tukang_catat.transcribe recordings/<sesi> --model medium
 """
@@ -16,7 +22,9 @@ Bisa juga dijalankan langsung dari terminal:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
+import sys
 import wave
 from pathlib import Path
 from typing import Callable
@@ -26,6 +34,7 @@ import numpy as np
 SAMPLE_RATE = 16000
 OUTPUT_MD = "transkrip.md"
 OUTPUT_JSON = "transkrip.json"
+CHECKPOINT = "transkrip-sementara.json"
 MERGE_GAP_SEC = 1.5   # potongan berurutan dari orang yang sama digabung
 MAX_TURN_SEC = 28.0   # sedikit di bawah jendela 30 detik Whisper
 PAD_SEC = 0.15        # sedikit audio di kiri-kanan tiap giliran
@@ -135,8 +144,65 @@ def pack_windows(turns: list[dict], clips: list[np.ndarray],
                        else min(abs(sec - s[0]), abs(sec - s[1])))[2]
 
         windows.append({"audio": np.concatenate(parts), "language": turns[g[0]]["language"],
-                        "locate": locate})
+                        "locate": locate, "turns": g})
     return windows
+
+
+def turn_key(turn: dict) -> str:
+    return f"{turn['start']:.2f}-{turn['end']:.2f}"
+
+
+def window_key(win: dict, turns: list[dict], model: str) -> str:
+    """Jendela yang sama persis (giliran, bahasa, model) = hasil yang sama."""
+    return f"{model}|{win['language']}|" + ",".join(turn_key(turns[j]) for j in win["turns"])
+
+
+class Checkpoint:
+    """Hasil sementara di disk: bahasa per giliran dan teks per jendela."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        data = {}
+        if path.exists():
+            with contextlib.suppress(OSError, ValueError):
+                data = json.loads(path.read_text(encoding="utf-8"))
+        self.languages: dict[str, list] = data.get("bahasa", {})
+        self.windows: dict[str, list[str]] = data.get("jendela", {})
+        self.model: str = data.get("model", "")
+        self.progress: float = float(data.get("kemajuan", 0.0))
+
+    def save(self) -> None:
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"model": self.model, "kemajuan": round(self.progress, 3),
+                                   "bahasa": self.languages, "jendela": self.windows},
+                                  ensure_ascii=False), encoding="utf-8")
+        tmp.replace(self.path)
+
+
+def read_checkpoint(session_dir: Path) -> dict | None:
+    """Ringkasan transkripsi yang terhenti (untuk tombol "Lanjutkan"), atau None."""
+    path = session_dir / CHECKPOINT
+    if not path.exists():
+        return None
+    cp = Checkpoint(path)
+    return {"model": cp.model, "progress": cp.progress} if cp.windows and cp.progress < 1 else None
+
+
+@contextlib.contextmanager
+def keep_awake():
+    """Cegah Windows tidur karena tidak ada aktivitas selama transkripsi berjalan.
+    Menutup layar laptop tetap menidurkannya; untuk itu ada checkpoint."""
+    if sys.platform != "win32":
+        yield
+        return
+    import ctypes
+    es_continuous, es_system_required = 0x80000000, 0x00000001
+    kernel = ctypes.windll.kernel32
+    kernel.SetThreadExecutionState(es_continuous | es_system_required)
+    try:
+        yield
+    finally:
+        kernel.SetThreadExecutionState(es_continuous)
 
 
 def render_markdown(session: dict, turns: list[dict], model: str, duration: float) -> str:
@@ -187,8 +253,15 @@ def transcribe_session(
     language: str | None = "id",
     progress: Callable[[float, str], None] = lambda p, msg: None,
 ) -> Path:
+    with keep_awake():
+        return _transcribe(session_dir, model_size, language, progress)
+
+
+def _transcribe(session_dir: Path, model_size: str, language: str | None,
+                progress: Callable[[float, str], None]) -> Path:
     from faster_whisper import WhisperModel
 
+    cp = Checkpoint(session_dir / CHECKPOINT)
     session = json.loads((session_dir / "session.json").read_text(encoding="utf-8"))
     audio = load_wav(session_dir / "audio.wav")
     duration = audio.size / SAMPLE_RATE
@@ -207,23 +280,48 @@ def transcribe_session(
             t["language"] = language
     else:
         progress(0.0, "Mendeteksi bahasa tiap giliran...")
-        detector = WhisperModel(LANG_MODEL, device=device, compute_type=compute_type)
+        detector = None
         detected = []
         for i, (t, c) in enumerate(zip(turns, clips), 1):
+            known = cp.languages.get(turn_key(t))
+            if known:
+                detected.append((known[0], float(known[1])))
+                continue
+            if detector is None:
+                detector = WhisperModel(LANG_MODEL, device=device, compute_type=compute_type)
             lang, prob, _ = detector.detect_language(c)
             detected.append((lang, prob))
+            cp.languages[turn_key(t)] = [lang, round(float(prob), 3)]
+            if i % 25 == 0:
+                cp.save()
             progress(0.1 * i / len(turns), f"Mendeteksi bahasa {i}/{len(turns)}")
         del detector
+        cp.save()
         for t, lang in zip(turns, resolve_languages(turns, detected)):
             t["language"] = lang
 
     # 2-3. Kemas, transkripsi, kembalikan kata ke gilirannya
-    progress(0.1, f"Memuat model {model_size} ({device}). Pertama kali: model diunduh dulu...")
-    model = WhisperModel(model_size, device=device, compute_type=compute_type)
     windows = pack_windows(turns, clips)
     for t in turns:
         t["text"] = ""
-    for w_i, win in enumerate(windows, 1):
+    keys = [window_key(w, turns, model_size) for w in windows]
+    done = sum(k in cp.windows for k in keys)
+    cp.model = model_size
+    cp.progress = 0.1 + 0.89 * done / max(1, len(windows))   # < 1: "terhenti" bila putus di sini
+    cp.save()
+    model = None
+    for w_i, (win, key) in enumerate(zip(windows, keys), 1):
+        cached = cp.windows.get(key)
+        if cached is not None and len(cached) == len(win["turns"]):
+            for j, text in zip(win["turns"], cached):
+                turns[j]["text"] += text
+            continue
+        if model is None:
+            note = f" Melanjutkan: {done} dari {len(windows)} bagian sudah selesai sebelumnya." \
+                if done else " Pertama kali: model diunduh dulu..."
+            progress(0.1 + 0.89 * done / len(windows), f"Memuat model {model_size} ({device}).{note}")
+            model = WhisperModel(model_size, device=device, compute_type=compute_type)
+        before = {j: turns[j]["text"] for j in win["turns"]}
         segs, _ = model.transcribe(
             win["audio"],
             language=win["language"],
@@ -236,9 +334,15 @@ def transcribe_session(
         for w in words:
             idx = win["locate"]((w.start + w.end) / 2)
             turns[idx]["text"] += w.word
-        progress(0.1 + 0.89 * w_i / len(windows),
-                 f"Mentranskripsi bagian {w_i}/{len(windows)}")
+        cp.windows[key] = [turns[j]["text"][len(before[j]):] for j in win["turns"]]
+        cp.progress = 0.1 + 0.89 * w_i / len(windows)
+        cp.save()
+        progress(cp.progress, f"Mentranskripsi bagian {w_i}/{len(windows)}")
 
+    # Selesai: buang hasil jendela lama (sebelum koreksi) agar berkasnya tidak terus membesar.
+    cp.windows = {k: cp.windows[k] for k in keys if k in cp.windows}
+    cp.progress = 1.0
+    cp.save()
     for t in turns:
         t["text"] = t["text"].strip()
     turns = [t for t in turns if t["text"]]

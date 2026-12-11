@@ -169,12 +169,26 @@ sangat lama di komputer yang tertinggal hardware-nya. Urutan kerja yang disetuju
    deskripsi, dibuat oleh, untuk (Biro Sekretariat Universitas · UMBJM · umbjm.ac.id), hak
    (lisensi MIT), dibuat dengan. Kredit di kaki halaman dihapus; layar pembuka desktop cukup
    "© Farid Ma'ruf".
-2. **Resume / tahan putus.** Temuan di kode: sesi hanya di memori server (hilang dari aplikasi
-   saat ditutup); `audio.wav` baru punya kepala berkas yang benar saat rekaman ditutup normal
-   (mati di tengah jalan = WAV tampak 0 dtk, datanya masih ada); transkripsi tidak menyimpan
-   kemajuan. Rencana: sesi dimuat ulang dari disk saat aplikasi dibuka, kepala WAV diperbarui
-   berkala & diperbaiki otomatis, hasil transkripsi disimpan per jendela ≤28 dtk dan dilanjutkan
-   dari jendela terakhir. Ini fondasi untuk langkah 3 dan 4.
+2. ✅ **Resume / tahan putus** (11 Desember 2026). Koreksi atas dugaan awal: `audio.wav` selalu
+   utuh walau aplikasi mati paksa (modul `wave` memperbarui kepala berkas di setiap penulisan;
+   diuji). Yang hilang dulu: `session.json` baru ditulis saat ada koreksi atau saat rekaman
+   dihentikan, sesi hanya di memori server, dan transkripsi tidak menyimpan kemajuan. Sekarang:
+   - Rekam langsung menulis `session.json` saat dimulai dan tiap 10 dtk audio (`AUTOSAVE_SEC`),
+     sidik suara ke `sidik.npz` tiap 60 dtk dan saat berhenti.
+   - Layar Sesi baru: daftar **Rekaman tersimpan** (`GET /api/riwayat`) dengan status (selesai,
+     transkripsi terhenti x%, rekaman terputus, belum ditranskripsi). **Buka** (`POST
+     /api/sessions/{sid}/buka`) memuat sesi sebagai `FileSession.restore`: rekam langsung pun
+     tampil di pratinjau ala Audition dan bisa dikoreksi dari playhead. Rekaman terputus: bagian
+     sesudah simpanan terakhir dianalisis ulang. Tanpa `session.json`: analisis penuh.
+   - Transkripsi menyimpan `transkrip-sementara.json` per jendela (kunci: batas giliran + bahasa
+     + model) dan deteksi bahasa per giliran. Dilanjutkan dari jendela terakhir; ganti nama
+     pembicara lalu transkripsi ulang = instan; setelah koreksi hanya jendela yang berubah.
+   - Selama transkripsi, Windows tidak tidur karena idle (`SetThreadExecutionState`). Menutup
+     layar laptop tetap menidurkannya; itu sebabnya ada checkpoint.
+   Uji nyata (model sungguhan): server dimatikan paksa di detik 38 rekam langsung → audio 38,0 dtk
+   utuh, pembicara tersimpan s.d. 27,2 dtk, setelah dibuka dipulihkan s.d. 37,5 dtk. Transkripsi
+   rekaman 12 menit dimatikan di 45% (bagian 11/28) → dilanjutkan dari bagian 12. Uji unit:
+   `tests/test_lanjutkan.py` (Whisper palsu yang "mati" di tengah jalan).
 3. **Daftar sesi + antrean transkripsi** (multitasking ala tab): beberapa sesi terbuka sekaligus
    dengan statusnya; transkripsi dijalankan satu per satu lewat antrean (dua Whisper paralel di
    laptop lemah sama-sama melambat dan makan RAM); rekam langsung tetap satu dalam satu waktu.
@@ -224,8 +238,7 @@ sangat lama di komputer yang tertinggal hardware-nya. Urutan kerja yang disetuju
   pengenalan berurutan (belum ada pengelompokan ulang saat rekaman dihentikan).
 - Teks bahasa asing di transkrip (Sinhala, Tamil, Spanyol) dari deteksi bahasa yang
   ragu: diperbaiki dengan ambang keyakinan 0,8; giliran hening (siaran putus) dilewati.
-- Sesi hanya tersimpan di memori server: jika server ditutup, sesi impor tidak
-  bisa dibuka lagi dari aplikasi (berkasnya tetap ada di `recordings/`).
+- ~~Sesi hanya tersimpan di memori server~~: diperbaiki 11 Desember 2026 (Rekaman tersimpan).
 
 ## Penyetelan yang masih terbuka
 - Ambang kepekaan default (0.65) belum dikalibrasi dengan rekaman rapat nyata.
