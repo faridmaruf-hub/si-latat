@@ -138,6 +138,13 @@ ketujuh draf jadi, notula & berita acara keluar sebagai `.docx` berkop, `[cek]` 
 daftar periksa tertib. Perbaikan dari uji itu: tanda tangan sempat tertinggal sendirian
 di halaman akhir (sekarang paragraf penutup diikat ke tanda tangan), dan tagar
 #UMBJMBerdampak untuk kegiatan bertema dampak ditambahkan.
+11 Desember 2026 (keputusan pemilik, opsi A): **utas X dan Threads dipisah** di
+`references/media-sosial.md`. X tetap bernomor ≤280 karakter dengan tagar. Threads mengikuti
+aturan Threads UMBJM yang baru: tanpa nomor, tanpa tagar (connector menolak `#`; cukup satu
+topic tag), satu bagian = satu paragraf ≤500 karakter, pembuka berupa klaim/sudut menarik,
+penutup pertanyaan/renungan, bukan rangkuman "Jadi, …". Bila skill umbjm-socials terpasang,
+Threads mengikuti "Gaya tutur Threads" di sana. Gaya tutur lengkap sengaja tidak ditanam di
+Si Latat (bisa dipakai di luar Humas UMBJM).
 Skill **umbjm-socials** (milik tim Humas) hanya berisi cara memakai connector Meta, tanpa
 templat; posting bergambar dan Planner harus dari Claude Code/Desktop + Claude in Chrome.
 

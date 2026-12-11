@@ -23,7 +23,7 @@ dokumen, gaya bahasa UMBJM, dan aturan ketelitian.
    | Berita acara | `references/berita-acara.md` |
    | Ringkasan isi sambutan / paparan | `references/ringkasan.md` |
    | Rilis berita untuk website | `references/rilis-berita.md` |
-   | Facebook, Instagram, utas X / Threads | `references/media-sosial.md` |
+   | Facebook, Instagram, utas X, Threads (teks terpisah dari X) | `references/media-sosial.md` |
 
 4. Tutup dengan **Daftar periksa**: semua tanda `[cek]` beserta alasannya, dan hal
    lain yang perlu dipastikan manusia (mis. nomor surat, penandatangan).

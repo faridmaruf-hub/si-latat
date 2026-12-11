@@ -5,7 +5,7 @@ angka, kutipan). Jangan menambah klaim baru. Kutipan tetap kata demi kata.
 
 ## Tagar & akun
 
-- Selalu sertakan **#UMBJM**.
+- Selalu sertakan **#UMBJM** (kecuali Threads: tanpa tagar, lihat bagian Threads).
 - Kegiatan bertema **dampak** (KKN, pengabdian masyarakat, kerja sama dengan desa,
   sekolah, atau mitra, kegiatan sosial, riset terapan yang dirasakan masyarakat)
   wajib memakai **#UMBJMBerdampak**, ditaruh paling depan di baris tagar. Ini aturan
@@ -35,13 +35,37 @@ angka, kutipan). Jangan menambah klaim baru. Kutipan tetap kata demi kata.
 - Sertakan juga **saran teks slide/foto** (3–5 baris pendek) untuk desainer, jika
   kegiatan cocok dijadikan carousel.
 
-## Utas X / Threads
+## Utas X
 
 - 3–6 unggahan bernomor `1/5`, `2/5`, …
-- **X: ≤280 karakter** per unggahan (hitung termasuk nomor dan tagar).
-  Threads membolehkan 500, tetapi pakai batas 280 agar satu teks bisa dipakai
-  untuk keduanya.
+- **≤280 karakter** per unggahan (hitung termasuk nomor dan tagar).
 - Unggahan 1: inti berita + 1 tagar resmi. Unggahan tengah: satu gagasan per
   unggahan (kutipan, angka penting, materi). Unggahan terakhir: penutup + tautan rilis.
 - Tulis jumlah karakter tiap unggahan dalam kurung di akhir, mis. `(214)`,
   supaya mudah diperiksa.
+
+## Threads
+
+Teks Threads ditulis **terpisah** dari utas X, bukan salinannya.
+
+- Bila skill **umbjm-socials** terpasang, Threads mengikuti bagian
+  "Gaya tutur Threads" di skill itu; aturan di bawah ini ringkasannya.
+- 3–6 bagian **tanpa nomor**. Satu bagian = **satu paragraf utuh** (maks. 500
+  karakter) dari satu alur, sehingga utas terasa seperti satu tulisan yang
+  dipotong, bukan kumpulan poin atau tanya-jawab.
+- **Tanpa tagar** di teks (connector Threads UMBJM menolak `#`). Sarankan satu
+  **topic tag** (tanpa `#`, mis. `UMBJM` atau `KKN UMBJM`) di baris terpisah
+  setelah utas, untuk diisi saat menayangkan.
+- **Pembuka**: klaim atau sudut paling menarik dari kegiatan, dinyatakan lugas,
+  atau pertanyaan yang dekat dengan pengalaman pembaca. Bukan laporan
+  "UMBJM menyelenggarakan …" dan tanpa pengantar "kami rangkum di utas ini".
+- Isi mengalir: kutipan dan angka dirangkai di dalam kalimat, bukan dijejer.
+- **Penutup**: pertanyaan yang menggantung, kalimat pendek yang memukul, atau
+  renungan; boleh disusul tautan rilis. Jangan merangkum ulang dengan "Jadi, …"
+  atau "Artinya, …".
+- Suara: "kami" untuk UMBJM, pembaca "kamu"/"teman-teman". EYD baku, tanpa
+  bahasa daerah, emoji 0–2.
+- Hindari pola: "Perlu dicatat", kontras "X, bukan Y" berulang, pembuka dengan
+  titik dua ("Caranya: …").
+- Fakta, angka, dan kutipan tetap tunduk pada aturan di atas: tidak ada klaim
+  baru, kutipan kata demi kata.

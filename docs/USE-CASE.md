@@ -219,11 +219,15 @@ Aturan ketelitian yang terlihat di contoh:
 #UMBJM #[hashtag resmi]
 ```
 
-**Utas X / Threads** (tiap bagian ≤ 280 karakter)
+**Utas X / Threads** (X: bernomor, tiap bagian ≤ 280 karakter; Threads: teks
+terpisah, tiap bagian satu paragraf ≤ 500 karakter, tanpa nomor dan tanpa tagar)
 ```
-1/4 Hari ini UMBJM mewisuda 812 lulusan pada Wisuda Periode II 2026. 🧵
-2/4 Rektor Prof. Dr. Lukman Hakim: "Gelar hari ini bukan garis akhir..."
-...
+X        1/4 Hari ini UMBJM mewisuda 812 lulusan pada Wisuda Periode II 2026. 🧵
+         2/4 Rektor Prof. Dr. Lukman Hakim: "Gelar hari ini bukan garis akhir..."
+         ...
+Threads  Gelar hari ini bukan garis akhir. Kalimat itu yang dibawa Rektor ke
+         hadapan 812 wisudawan kami pagi ini, ...
+         ...
 ```
 
 **Ringkasan sambutan** (untuk arsip humas)
