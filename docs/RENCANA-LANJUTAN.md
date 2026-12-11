@@ -205,7 +205,11 @@ sangat lama di komputer yang tertinggal hardware-nya. Urutan kerja yang disetuju
    terutama untuk antivirus dan jaringan kantor. Rekan biro dipasangi installer biro 0.2.1.
    Temuan: pemasang NSIS tidak menghapus berkas lama yang tak ada di versi baru (kop-bawaan.docx
    dari installer biro tetap tertinggal di folder aplikasi), jadi cadangan kop di Dokumen belum
-   benar-benar teruji lewat pembaruan.
+   benar-benar teruji lewat pembaruan. **Diperbaiki untuk 0.2.2** (11 Desember 2026): kait NSIS
+   `desktop/src-tauri/windows/hooks.nsh` mengosongkan `resources\app` dan `resources\bin` sebelum
+   memasang (setelah memastikan aplikasi tertutup). Diuji dengan installer debug tanpa kop di atas
+   instalasi 0.2.1: berkas usang & kop lama hilang, runtime/model utuh, daftar hadir tetap berkop dari
+   cadangan Dokumen (pertama kali jalur itu benar-benar dipakai). Lalu dipulihkan ke biro 0.2.1.
 3. ✅ **Multitasking: jendela baru + antrean transkripsi** (11 Desember 2026).
    - Tombol **＋ Jendela baru** di bar atas: aplikasi desktop membuka jendela Si Latat lain
      (`window.open` ke alamat lokal → `buat_jendela` di lib.rs), di browser biasa jadi tab baru.

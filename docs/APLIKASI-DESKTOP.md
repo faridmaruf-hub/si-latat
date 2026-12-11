@@ -105,6 +105,13 @@ $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "<kata sandi kunci>"
   Saat pertama dibuka, kop disalin ke `Dokumen\Si Latat\kop-bawaan.docx`
   (`daftar_hadir.simpan_kop_bawaan`), jadi kop tetap ada setelah diperbarui dari rilis publik.
 
+**Pemasangan di atas versi lama** (pembaruan otomatis maupun klik dua kali installer): tidak
+perlu mencopot dulu. Kait `src-tauri/windows/hooks.nsh` mengosongkan kode yang dikemas
+(`resources\app`, `resources\bin`) sebelum memasang, jadi isi folder aplikasi selalu sama dengan
+installer-nya. Runtime Python, model, log, dan Dokumen\Si Latat tidak tersentuh. Klik dua kali
+installer saat versi lama terpasang menampilkan halaman "Uninstall before installing" (disarankan
+oleh templat Tauri) atau "Do not uninstall": keduanya aman, data tetap.
+
 Langkah rilis: naikkan versi (empat berkas di atas), tulis `desktop/catatan-rilis/<versi>.md`
 (tampil di layar "versi baru tersedia"), commit & push (skrip hanya mengemas berkas yang dilacak
 git), lalu `npm run rilis`, periksa hasilnya, dan `node scripts/rilis.mjs --terbitkan`.
