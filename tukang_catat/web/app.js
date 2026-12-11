@@ -749,14 +749,35 @@ async function poll() {
   const job = await (await fetch(`/api/sessions/${st.sid}/transcribe`)).json();
   $("progress-fill").style.width = Math.round((job.progress || 0) * 100) + "%";
   $("progress-msg").textContent = job.message || "";
-  if (job.status === "running") return setTimeout(poll, 1000);
+  const busy = job.status === "running" || job.status === "queued";
+  $("btn-cancel-tr").hidden = !busy;
+  if (busy) {
+    if (job.status === "queued") $("progress-msg").textContent = job.message +
+      " Jendela ini boleh ditutup; transkripsi tetap berjalan, lihat \"Rekaman tersimpan\".";
+    return setTimeout(poll, 1000);
+  }
   if (job.status === "error") {
     $("progress-msg").textContent = "Gagal: " + job.error;
     $("btn-transcribe").disabled = false;
     return;
   }
+  if (job.status === "idle") {   // dibatalkan
+    $("btn-transcribe").disabled = false;
+    if (job.partial) $("btn-transcribe").textContent = "Lanjutkan transkripsi";
+    $("progress-msg").textContent = job.message || "Transkripsi dibatalkan.";
+    return;
+  }
   showTranscriptDone("Transkrip selesai. Lanjutkan di panel \"Dokumen untuk Claude\" di bawah.");
 }
+
+$("btn-cancel-tr").addEventListener("click", async () => {
+  $("btn-cancel-tr").disabled = true;
+  await fetch(`/api/sessions/${st.sid}/transcribe/batal`, { method: "POST" });
+  $("btn-cancel-tr").disabled = false;
+});
+
+// Jendela baru = sesi lain berjalan sendiri (aplikasi desktop membukanya sebagai jendela Si Latat).
+$("btn-window").addEventListener("click", () => window.open(location.origin + "/", "_blank"));
 
 function showTranscriptDone(message) {
   $("progress-msg").textContent = message;
@@ -771,7 +792,7 @@ function showTranscriptDone(message) {
 // Sesi yang dibuka ulang: tampilkan keadaan transkripsinya (berjalan, terhenti, selesai).
 async function restoreTranscribeState() {
   const job = await (await fetch(`/api/sessions/${st.sid}/transcribe`)).json();
-  if (job.status === "running") {
+  if (job.status === "running" || job.status === "queued") {
     $("btn-transcribe").disabled = true;
     $("progress").hidden = false;
     return poll();
@@ -802,6 +823,7 @@ const SAVED_STATUS = {
   "belum dianalisis": (s) => ["Belum dianalisis", "warn"],
   "belum ditranskripsi": (s) => ["Belum ditranskripsi", ""],
   "ditranskripsi": (s) => [`Sedang ditranskripsi ${pct(s.progress)}`, ""],
+  "antre": (s) => ["Menunggu giliran transkripsi", ""],
   "dianalisis": (s) => [`Sedang dianalisis ${pct(s.progress)}`, ""],
 };
 
@@ -857,8 +879,14 @@ async function openSaved(sid, btn, msg) {
     document.querySelectorAll(".saved-row .btn").forEach((b) => (b.disabled = false));
   }
 }
-$("saved-more").addEventListener("click", () => loadSaved(true));
+let savedAll = false;
+$("saved-more").addEventListener("click", () => { savedAll = true; loadSaved(true); });
 loadSaved();
+// Status rekaman lain (ditranskripsi di jendela lain, antre, selesai) diperbarui sendiri
+// selama layar Sesi baru terbuka. Tidak menyegarkan saat tombol Buka sedang bekerja.
+setInterval(() => {
+  if (!$("view-setup").hidden && !document.querySelector(".saved-row .btn:disabled")) loadSaved(savedAll);
+}, 4000);
 
 $("btn-copy").addEventListener("click", async () => {
   const text = await (await fetch(`/api/sessions/${st.sid}/files/transkrip.md`)).text();

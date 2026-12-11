@@ -20,13 +20,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import __version__
+from .antrean import AntreanTranskripsi, prioritas_rekam
 from .daftar_hadir import (KOP_KUSTOM, TemplatTidakSah, buat_daftar_hadir, cari_templat,
                            nama_berkas, periksa_templat)
 from .file_session import FileSession
 from .impor import ImporGagal, decode_to_wav, download_youtube, is_youtube
 from .session import Models, Session
 from .prompt import INFO_FIELDS, OUTPUT_PROMPT, OUTPUTS, build_prompt
-from .transcribe import OUTPUT_JSON, OUTPUT_MD, read_checkpoint, transcribe_session
+from .transcribe import OUTPUT_JSON, OUTPUT_MD, read_checkpoint
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = Path(__file__).resolve().parent / "web"
@@ -53,7 +54,9 @@ async def no_stale_ui(request: Request, call_next):
 
 _models: Models | None = None
 SESSIONS: dict[str, Session] = {}
-JOBS: dict[str, dict] = {}
+ANTREAN = AntreanTranskripsi(ROOT)   # transkripsi satu per satu, proses terpisah prioritas rendah
+app.router.on_shutdown.append(ANTREAN.hentikan_semua)
+WS_AKTIF: dict[str, int] = {}        # sid -> jumlah jendela yang tersambung
 IMPORTS: dict[str, dict] = {}
 
 
@@ -120,8 +123,29 @@ def clean_roles(roles: dict) -> dict:
     return out
 
 
+def _rekaman_berjalan() -> Session | None:
+    """Rekam langsung yang masih berjalan di jendela lain. Sesi rekam yang jendelanya tidak
+    pernah tersambung (mis. izin mikrofon ditolak) dihentikan saja agar tidak menghalangi."""
+    for sid, s in list(SESSIONS.items()):
+        if s.live and s.recording:
+            if WS_AKTIF.get(sid):
+                return s
+            s.stop()
+    return None
+
+
+def _pulihkan_prioritas() -> None:
+    if not any(s.live and s.recording for s in SESSIONS.values()):
+        prioritas_rekam(False)
+
+
 @app.post("/api/sessions")
 def create_session(body: NewSession) -> dict:
+    # Satu mikrofon, satu rekaman: rekaman kedua bersamaan hanya membebani laptop.
+    other = _rekaman_berjalan()
+    if other is not None:
+        raise HTTPException(409, f"Sedang ada rekaman berjalan di jendela lain (\"{other.title}\"). "
+                                 "Hentikan rekaman itu dulu.")
     sid = new_sid()
     sess = Session(sid, RECORDINGS, models(), body.title, body.participants,
                    threshold=clamp_threshold(body.threshold),
@@ -229,6 +253,9 @@ async def ws_session(ws: WebSocket, sid: str) -> None:
     if sess is None:
         await ws.close(code=4404)
         return
+    WS_AKTIF[sid] = WS_AKTIF.get(sid, 0) + 1
+    if sess.recording:
+        prioritas_rekam(True)
     await ws.send_json(sess.state())
     try:
         while True:
@@ -267,13 +294,16 @@ async def ws_session(ws: WebSocket, sid: str) -> None:
                 sess.tracker.threshold = min(max(float(data["value"]), 0.3), 0.95)
             elif kind == "stop":
                 await asyncio.to_thread(sess.stop)
+                _pulihkan_prioritas()
             await ws.send_json(sess.state())
     except WebSocketDisconnect:
         pass
     finally:
+        WS_AKTIF[sid] = WS_AKTIF.get(sid, 1) - 1
         # Jika browser tertutup di tengah rapat, simpan apa yang sudah terekam.
         if sess.recording:
             await asyncio.to_thread(sess.stop)
+        _pulihkan_prioritas()
 
 
 @app.get("/api/sessions/{sid}/clip/{speaker_id}")
@@ -282,6 +312,9 @@ def speaker_clip(sid: str, speaker_id: int) -> Response:
     if data is None:
         raise HTTPException(404, "Tidak ada contoh suara")
     return Response(data, media_type="audio/wav")
+
+
+MODELS_WHISPER = {"tiny", "base", "small", "medium", "large-v3", "large-v3-turbo"}
 
 
 class TranscribeRequest(BaseModel):
@@ -296,25 +329,16 @@ def start_transcribe(sid: str, body: TranscribeRequest) -> dict:
         raise HTTPException(409, "Hentikan rekaman dulu")
     if isinstance(sess, FileSession) and not sess.analyzed:
         raise HTTPException(409, "Rekaman belum selesai dianalisis")
-    job = JOBS.get(sid)
-    if job and job["status"] == "running":
-        return job
-    job = {"status": "running", "progress": 0.0, "message": "Menyiapkan...", "error": None}
-    JOBS[sid] = job
+    if body.model not in MODELS_WHISPER:
+        raise HTTPException(400, "Model tidak dikenal")
+    if body.language != "auto" and not re.fullmatch(r"[a-z]{2,3}", body.language):
+        raise HTTPException(400, "Kode bahasa tidak sah")
+    return ANTREAN.tambah(sid, sess.dir, body.model, body.language)
 
-    def progress(p: float, message: str) -> None:
-        job["progress"], job["message"] = round(p, 3), message
 
-    def work() -> None:
-        try:
-            lang = None if body.language == "auto" else body.language
-            transcribe_session(sess.dir, body.model, lang, progress)
-            job["status"] = "done"
-        except Exception as e:  # noqa: BLE001
-            job["status"], job["error"] = "error", str(e)
-
-    threading.Thread(target=work, daemon=True).start()
-    return job
+@app.post("/api/sessions/{sid}/transcribe/batal")
+def cancel_transcribe(sid: str) -> dict:
+    return ANTREAN.batal(sid) or {"status": "idle"}
 
 
 class PromptRequest(BaseModel):
@@ -344,13 +368,16 @@ def make_prompt(sid: str, body: PromptRequest) -> dict:
 
 @app.get("/api/sessions/{sid}/transcribe")
 def transcribe_status(sid: str) -> dict:
-    job = JOBS.get(sid)
-    if job and job["status"] != "done":
+    job = ANTREAN.status(sid)
+    if job and job["status"] in ("queued", "running"):
         return job
     d = get_session(sid).dir
-    # Transkripsi yang terhenti (aplikasi ditutup / laptop mati) bisa dilanjutkan.
-    return {**(job or {"status": "idle"}), "has_transcript": (d / OUTPUT_MD).exists(),
-            "partial": None if job else read_checkpoint(d)}
+    # Transkripsi yang terhenti (aplikasi ditutup / laptop mati / dibatalkan) bisa dilanjutkan.
+    base = job if job and job["status"] in ("done", "error") else {"status": "idle"}
+    if job and job["status"] == "cancelled":
+        base = {**base, "message": job["message"]}
+    return {**base, "has_transcript": (d / OUTPUT_MD).exists(),
+            "partial": None if base["status"] == "done" else read_checkpoint(d)}
 
 
 # --------------------------------------------------- rekaman tersimpan (buka ulang)
@@ -365,13 +392,15 @@ def _wav_seconds(path: Path) -> float:
 
 
 def _session_status(sid: str, d: Path, meta: dict) -> tuple[str, float | None]:
-    sess, job, imp = SESSIONS.get(sid), JOBS.get(sid), IMPORTS.get(sid)
+    sess, job, imp = SESSIONS.get(sid), ANTREAN.status(sid), IMPORTS.get(sid)
     if sess is not None and sess.recording:
         return "merekam", None
     if imp and imp["status"] == "running":
         return "dianalisis", imp["progress"]
     if job and job["status"] == "running":
         return "ditranskripsi", job["progress"]
+    if job and job["status"] == "queued":
+        return "antre", None
     partial = read_checkpoint(d)
     if partial:
         return "transkripsi terhenti", partial["progress"]

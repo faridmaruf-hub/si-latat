@@ -20,6 +20,7 @@
       <div class="vu" title="Level suara masuk"><div id="vu-fill"></div></div>
     </div>
     <div class="top-actions">
+      <button id="btn-window" class="btn ghost" title="Buka sesi lain di jendela baru, mis. merekam rapat berikutnya sementara transkripsi rapat sebelumnya berjalan">＋ Jendela baru</button>
       <button id="btn-theme" class="btn ghost" title="Ganti tema siang / malam"></button>
       <button id="btn-tentang" class="btn ghost ikon" title="Tentang Si Latat" aria-label="Tentang Si Latat">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
@@ -205,6 +206,7 @@
             </select>
           </label>
           <button id="btn-transcribe" class="btn primary">Mulai Transkripsi</button>
+          <button id="btn-cancel-tr" class="btn ghost" hidden>Batalkan transkripsi</button>
           <div id="progress" class="progress" hidden><div id="progress-fill"></div></div>
           <p id="progress-msg" class="hint"></p>
           <div id="downloads" class="downloads" hidden>

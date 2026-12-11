@@ -26,7 +26,7 @@ use std::{
   path::{Path, PathBuf},
   process::{Child, Command, Stdio},
   sync::{
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicBool, AtomicUsize, Ordering},
     Mutex,
   },
   thread,
@@ -510,9 +510,17 @@ fn awasi_server(app: AppHandle) {
     if berhenti {
       g.take();
       drop(g);
-      if let (Some(w), Some(mut asal)) =
-        (app.get_webview_window("main"), st.asal.lock().unwrap().clone())
-      {
+      // Satu jendela menampilkan layar "Nyalakan lagi"; jendela lain (sesi tambahan) ditutup,
+      // karena halamannya bergantung pada server yang sudah mati.
+      let mut semua = app.webview_windows();
+      let utama = semua.remove("main").or_else(|| {
+        let k = semua.keys().next().cloned()?;
+        semua.remove(&k)
+      });
+      for w in semua.into_values() {
+        let _ = w.close();
+      }
+      if let (Some(w), Some(mut asal)) = (utama, st.asal.lock().unwrap().clone()) {
         asal.set_query(Some("berhenti=1"));
         let _ = w.navigate(asal);
       }
@@ -688,6 +696,43 @@ fn buka_folder(app: AppHandle, jenis: String) -> Result<(), String> {
 // ------------------------------------------------------------------ jendela
 
 /// Alamat milik aplikasi sendiri: layar pembuka (tauri.localhost) dan server lokal.
+/// Jendela Si Latat: tautan keluar (claude.ai, YouTube, dll.) dibuka di browser biasa;
+/// `window.open` ke alamat lokal (tombol "Jendela baru") membuka jendela Si Latat lain,
+/// masing-masing sesi berjalan sendiri seperti tab browser.
+fn buat_jendela(app: &AppHandle, label: &str, url: WebviewUrl, maks: bool) -> tauri::Result<()> {
+  let h1 = app.clone();
+  let h2 = app.clone();
+  WebviewWindowBuilder::new(app, label, url)
+    .title("Si Latat")
+    .inner_size(1280.0, 860.0)
+    .min_inner_size(900.0, 600.0)
+    .maximized(maks)
+    .on_navigation(move |u| {
+      if alamat_lokal(u) {
+        return true;
+      }
+      let _ = h1.opener().open_url(u.as_str(), None::<&str>);
+      false
+    })
+    .on_new_window(move |u, _| {
+      if !alamat_lokal(&u) {
+        let _ = h2.opener().open_url(u.as_str(), None::<&str>);
+      } else if matches!(u.scheme(), "http" | "https") {
+        // Dibuat di utas lain: membuat jendela di dalam callback ini bisa macet di Windows.
+        let h = h2.clone();
+        thread::spawn(move || {
+          let n = NOMOR_JENDELA.fetch_add(1, Ordering::SeqCst);
+          let _ = buat_jendela(&h, &format!("jendela-{n}"), WebviewUrl::External(u), false);
+        });
+      }
+      NewWindowResponse::Deny
+    })
+    .build()?;
+  Ok(())
+}
+
+static NOMOR_JENDELA: AtomicUsize = AtomicUsize::new(2);
+
 fn alamat_lokal(u: &Url) -> bool {
   match u.scheme() {
     "http" | "https" => matches!(u.host_str(), Some("127.0.0.1" | "localhost" | "tauri.localhost")),
@@ -699,7 +744,8 @@ pub fn run() {
   tauri::Builder::default()
     // Peluncuran kedua (ikon desktop/Start) cukup memunculkan jendela yang ada.
     .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-      if let Some(w) = app.get_webview_window("main") {
+      let w = app.get_webview_window("main").or_else(|| app.webview_windows().into_values().next());
+      if let Some(w) = w {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
@@ -725,28 +771,7 @@ pub fn run() {
       buka_halaman_rilis
     ])
     .setup(|app| {
-      let h1 = app.handle().clone();
-      let h2 = app.handle().clone();
-      WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-        .title("Si Latat")
-        .inner_size(1280.0, 860.0)
-        .min_inner_size(900.0, 600.0)
-        .maximized(true)
-        // Tautan keluar (claude.ai, YouTube, dll.) dibuka di browser biasa.
-        .on_navigation(move |u| {
-          if alamat_lokal(u) {
-            return true;
-          }
-          let _ = h1.opener().open_url(u.as_str(), None::<&str>);
-          false
-        })
-        .on_new_window(move |u, _| {
-          if !alamat_lokal(&u) {
-            let _ = h2.opener().open_url(u.as_str(), None::<&str>);
-          }
-          NewWindowResponse::Deny
-        })
-        .build()?;
+      buat_jendela(app.handle(), "main", WebviewUrl::App("index.html".into()), true)?;
       Ok(())
     })
     .build(tauri::generate_context!())

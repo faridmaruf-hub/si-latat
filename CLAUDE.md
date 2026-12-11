@@ -45,6 +45,9 @@ Dialog Tentang: "Untuk" = Biro Sekretariat Universitas · Universitas Muhammadiy
 - `tukang_catat/impor.py`: berkas → WAV 16 kHz (PyAV), audio YouTube (yt-dlp, tanpa
   ffmpeg), puncak gelombang `peaks.bin` (20/dtk).
 - `tukang_catat/speakers.py`: `SpeakerTracker` (centroid, ambang, gabung, rebuild).
+- `tukang_catat/antrean.py`: antrean transkripsi (satu per satu, proses terpisah, batal); server
+  naik ke AboveNormal selama rekam langsung. Satu rekam langsung pada satu waktu; "＋ Jendela baru"
+  membuka jendela Si Latat lain (sesi paralel).
 - `tukang_catat/transcribe.py`: deteksi bahasa per giliran (Whisper `tiny`),
   kemas giliran berbahasa sama ke jendela ≤28 dtk, kata dikembalikan ke giliran.
 - `tukang_catat/prompt.py`: susun prompt untuk Claude (data kegiatan, pembicara +

@@ -198,9 +198,24 @@ sangat lama di komputer yang tertinggal hardware-nya. Urutan kerja yang disetuju
    pembaruan otomatis". Rilis 0.2.0 = rilis pertama berpembaru, dipasang manual sekali.
    Kunci dibuat pemilik 11 Desember 2026 (`%USERPROFILE%\.tauri\si-latat.key`, kunci publik di
    `tauri.conf.json`). Sisa: build `npm run rilis` (pemilik, butuh kata sandi), terbitkan setelah disetujui.
-3. **Daftar sesi + antrean transkripsi** (multitasking ala tab): beberapa sesi terbuka sekaligus
-   dengan statusnya; transkripsi dijalankan satu per satu lewat antrean (dua Whisper paralel di
-   laptop lemah sama-sama melambat dan makan RAM); rekam langsung tetap satu dalam satu waktu.
+3. ✅ **Multitasking: jendela baru + antrean transkripsi** (11 Desember 2026).
+   - Tombol **＋ Jendela baru** di bar atas: aplikasi desktop membuka jendela Si Latat lain
+     (`window.open` ke alamat lokal → `buat_jendela` di lib.rs), di browser biasa jadi tab baru.
+     Setiap jendela satu sesi, berjalan sendiri. Daftar "Rekaman tersimpan" menyegarkan diri tiap
+     4 dtk (status antre / ditranskripsi x% / selesai dari jendela lain).
+   - Rekam langsung hanya satu pada satu waktu (409 dengan judul rekaman yang sedang berjalan);
+     sesi rekam yang jendelanya tak pernah tersambung dihentikan agar tidak menghalangi.
+   - Transkripsi lewat antrean (`tukang_catat/antrean.py`): satu per satu, di proses terpisah
+     (`python -m tukang_catat.transcribe --progress-json`), bisa dibatalkan (kemajuan tetap di
+     checkpoint, tombol jadi "Lanjutkan transkripsi"). Selama ada rekam langsung, proses server naik
+     ke AboveNormal sehingga perekaman didahulukan di atas Whisper. Whisper sendiri Normal: diukur,
+     BelowNormal 629 dtk vs Normal 550 dtk (laptop di baterai, aplikasi lain ±40% CPU), karena
+     prioritas rendah mengalah ke semua aplikasi.
+   - Uji nyata: dua transkripsi diantrekan (satu jalan, satu antre), rekam 53 dtk waktu-nyata
+     sambil transkripsi (keterlambatan maks 0,09 dtk, 14 potongan), rekaman kedua ditolak,
+     pembatalan; build debug desktop: jendela kedua terbuka, tautan luar tetap ke browser.
+   - Catatan: di baterai, transkripsi jauh lebih lambat (uji 12 menit rekaman: ±250 dtk saat
+     dicolok vs 550 dtk di baterai, kondisi lain tidak sama persis). Sarankan notulis mencolok charger.
 4. **Transkripsi sambil merekam.** Giliran yang sudah final masuk antrean Whisper di latar
    (prioritas rendah, thread dibatasi; perekaman selalu didahulukan). Kapan giliran dianggap
    final: usul pemilik, menunggu sejumlah giliran baru (mis. 10) agar notulis tidak lagi

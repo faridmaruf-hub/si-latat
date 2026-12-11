@@ -363,11 +363,20 @@ def main() -> None:
     ap.add_argument("session_dir", type=Path)
     ap.add_argument("--model", default="large-v3-turbo")
     ap.add_argument("--language", default="auto", help="kode bahasa, atau 'auto'")
+    ap.add_argument("--progress-json", action="store_true",
+                    help="kemajuan sebagai baris JSON (dipakai antrean transkripsi di server)")
     args = ap.parse_args()
     lang = None if args.language == "auto" else args.language
-    out = transcribe_session(args.session_dir, args.model, lang,
-                             progress=lambda p, msg: print(f"[{p:5.0%}] {msg}"))
-    print(f"Transkrip tersimpan: {out}")
+
+    def progress(p: float, msg: str) -> None:
+        if args.progress_json:
+            print(json.dumps({"p": round(p, 4), "m": msg}, ensure_ascii=False), flush=True)
+        else:
+            print(f"[{p:5.0%}] {msg}")
+
+    out = transcribe_session(args.session_dir, args.model, lang, progress=progress)
+    if not args.progress_json:
+        print(f"Transkrip tersimpan: {out}")
 
 
 if __name__ == "__main__":
