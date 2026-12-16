@@ -1,0 +1,29 @@
+name: Rebuild faridmaruf.com
+
+# Rebuilds the author's website whenever a release is published, so the
+# app's release page there shows the new version, date, size, and download
+# link right away (the site reads them from the GitHub API at build time).
+# The Cloudflare Pages deploy hook URL lives in the CF_PAGES_DEPLOY_HOOK
+# repository secret; anyone holding it can trigger builds, so keep it there.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Give the GitHub API a moment to list the new release as latest
+        run: sleep 20
+
+      - name: Trigger a Cloudflare Pages build
+        env:
+          DEPLOY_HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::error::Repository secret CF_PAGES_DEPLOY_HOOK is not set."
+            exit 1
+          fi
+          curl -fsS -X POST "$DEPLOY_HOOK"
