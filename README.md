@@ -10,9 +10,9 @@ Si Latat merekam rapat, mengenali **siapa yang sedang berbicara** dengan bantuan
 
 ## Unduh aplikasi Windows
 
-Cara termudah: unduh installer dari **[halaman rilis](https://github.com/faridmaruf-hub/si-latat/releases/latest)** (`Si.Latat_<versi>_x64-setup.exe`), lalu klik dua kali. Tidak perlu hak admin. Saat pertama dibuka, Si Latat memasang Python, pustaka, dan model suara sendiri (±450 MB, sekali saja); setelah itu bekerja tanpa internet. Ada juga versi portable (`.zip`) yang tidak perlu dipasang.
+Cara termudah: unduh installer dari **[halaman rilis](https://github.com/faridmaruf-hub/si-latat/releases/latest)** (`Si.Latat_<versi>_x64-setup.exe`), lalu klik dua kali. Tidak perlu hak admin. Saat pertama dibuka, Si Latat memasang Python, pustaka, dan model suara sendiri (±450 MB, sekali saja). Model Whisper diunduh saat transkripsi pertama; setelah itu merekam, mentranskripsi, dan membuat prompt bisa dilakukan tanpa internet. Ada juga versi portable (`.zip`) yang tidak perlu dipasang.
 
-- **Pembaruan otomatis**: setiap kali dibuka, Si Latat memeriksa versi baru dan menawarkannya ("Perbarui sekarang" / "Nanti saja"); bisa juga diperiksa dari dialog **Tentang** (tombol ⓘ). Paket pembaruan diperiksa tanda tangan digitalnya sebelum dipasang. Satu-satunya data yang dikirim ke internet adalah permintaan versi terbaru ke GitHub.
+- **Pembaruan otomatis**: setiap kali dibuka, Si Latat memeriksa versi baru dan menawarkannya ("Perbarui sekarang" / "Nanti saja"); bisa juga diperiksa dari dialog **Tentang** (tombol ⓘ). Paket pembaruan diperiksa tanda tangan digitalnya sebelum dipasang. Pemeriksaan ini hanya mengirim permintaan versi terbaru ke GitHub; audio dan transkrip tidak ikut. Daftar lengkap koneksi internet ada di **Prinsip desain** di bawah.
 - Memasang versi baru di atas versi lama (pembaruan atau klik dua kali installer) tidak menyentuh rekaman, transkrip, kop surat, dan pengaturan.
 - Installer belum bertanda tangan digital Microsoft: Windows SmartScreen bisa menampilkan peringatan. Pilih "More info", lalu "Run anyway".
 - Daftar hadir dari installer ini berupa A4 polos; pasang kop instansi Anda lewat **ganti templat kop…** di layar Sesi baru.
@@ -45,7 +45,7 @@ Rincian aplikasi desktop dan cara membangunnya: [docs/APLIKASI-DESKTOP.md](docs/
 
 ### Prinsip desain
 - **Gratis**: semua komponen open source. Penulisan notula memakai langganan Claude yang sudah ada, bukan API berbayar.
-- **Privat**: audio dan transkrip tidak pernah meninggalkan komputer. Server hanya mendengarkan di `127.0.0.1`.
+- **Privat**: audio dan transkrip tidak pernah meninggalkan komputer. Server hanya mendengarkan di `127.0.0.1`. Internet hanya dipakai untuk: memeriksa dan mengunduh pembaruan dari GitHub; memperbarui yt-dlp diam-diam setiap aplikasi desktop dibuka; mengunduh model Whisper dari Hugging Face saat pertama dipakai (pustakanya juga bisa memeriksa versi model di sana selama ada internet); dan mengunduh video bila Anda mengimpor link YouTube. Tidak satu pun membawa audio atau transkrip, dan tanpa internet langkah-langkah ini dilewati tanpa mengganggu.
 - **Manusia tetap memegang kendali**: mesin membedakan suara, manusia memberi nama.
 - **Lintas platform**: aplikasi web lokal (server Python kecil + tampilan di browser), jadi bisa jalan di Windows, macOS, dan Linux.
 
